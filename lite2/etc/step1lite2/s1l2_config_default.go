@@ -42,6 +42,10 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 	cfg.Properties.SetValue("cube.tracks.capacity", "12")
 	cfg.Properties.SetValue("cube.tracks.length", "6")
 
+	cfg.Properties.SetValue("instrument.default.name", "simple_instrument")
+	cfg.Properties.SetValue("instrument.default.label", "simple_instrument_default")
+	cfg.Properties.SetValue("instrument.default.preset", "default")
+
 	// parts
 
 	cfg.Parts = append(cfg.Parts, new(lib.DefaultAppRunner))
@@ -49,10 +53,12 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 	cfg.Parts = append(cfg.Parts, new(lib.DefaultEventDispatcher))
 	cfg.Parts = append(cfg.Parts, new(lib.DefaultSequencer))
 	cfg.Parts = append(cfg.Parts, new(lib.DefaultSession))
-	cfg.Parts = append(cfg.Parts, lib.NewClock())
-	cfg.Parts = append(cfg.Parts, lib.NewTransport())
 	cfg.Parts = append(cfg.Parts, new(restful.ServerLoader))
 	cfg.Parts = append(cfg.Parts, new(lib.DefaultActionController))
+
+	cfg.Parts = append(cfg.Parts, lib.NewClock())
+	cfg.Parts = append(cfg.Parts, lib.NewTransport())
+	cfg.Parts = append(cfg.Parts, lib.NewInstrumentRegistry())
 	cfg.Parts = append(cfg.Parts, parts.CreateVirtualInstrument())
 
 }

@@ -176,6 +176,10 @@ func (inst *virtualInstrumentInnerLoader) LoadInstrument(info *lib.InstrumentInf
 	ic := new(lib.InstrumentContext)
 	ip := new(lib.InstrumentParams)
 
+	if info == nil {
+		info = im.GetDefault()
+	}
+
 	ireg, err := im.FindRegistration(info)
 	if err != nil {
 		return nil, err
