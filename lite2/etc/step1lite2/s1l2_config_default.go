@@ -42,9 +42,9 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 	cfg.Properties.SetValue("cube.tracks.capacity", "12")
 	cfg.Properties.SetValue("cube.tracks.length", "6")
 
-	cfg.Properties.SetValue("instrument.default.name", "simple_instrument")
-	cfg.Properties.SetValue("instrument.default.label", "simple_instrument_default")
-	cfg.Properties.SetValue("instrument.default.preset", "default")
+	cfg.Properties.SetValue("instrument.default.name", "the8bits")
+	cfg.Properties.SetValue("instrument.default.preset", "triangle")
+	cfg.Properties.SetValue("instrument.default.label", "the8bits_triangle")
 
 	// parts
 
@@ -56,6 +56,7 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 	cfg.Parts = append(cfg.Parts, new(restful.ServerLoader))
 	cfg.Parts = append(cfg.Parts, new(lib.DefaultActionController))
 	cfg.Parts = append(cfg.Parts, new(parts.CubeInitializer))
+	cfg.Parts = append(cfg.Parts, new(parts.The8BitsInstrumentProvider))
 
 	cfg.Parts = append(cfg.Parts, lib.NewMixer())
 	cfg.Parts = append(cfg.Parts, lib.NewClock())

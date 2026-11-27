@@ -1,0 +1,222 @@
+package parts
+
+import (
+	"fmt"
+
+	"github.com/ak47less/step1go/lite2/lib"
+	"github.com/ak47less/step1go/lite2/webaudioapi"
+)
+
+const (
+	the8BitsPresetNoise    = "noise"
+	the8BitsPresetSawtooth = "sawtooth"
+	the8BitsPresetSine     = "sine"
+	the8BitsPresetSquare   = "square"
+	the8BitsPresetTriangle = "triangle"
+)
+
+////////////////////////////////////////////////////////////////////////////////
+
+type The8BitsInstrumentProvider struct {
+}
+
+// ListRegistrations implements [lib.InstrumentProvider].
+func (inst *The8BitsInstrumentProvider) ListRegistrations() []*lib.InstrumentRegistration {
+
+	// 方波(高音), 三角波(中音), 锯齿波(bass), 噪声(节奏)
+
+	const name = "the8bits"
+	factory := new(inner8BitsInstrumentFactory)
+	factory.provider = inst
+
+	noise := &lib.InstrumentRegistration{
+		Selector: lib.InstrumentSelector{
+			Name:   name,
+			Preset: the8BitsPresetNoise,
+			Label:  name + "(noise)",
+		},
+		Factory:  factory,
+		Provider: inst,
+	}
+
+	sawtooth := &lib.InstrumentRegistration{
+		Selector: lib.InstrumentSelector{
+			Name:   name,
+			Preset: the8BitsPresetSawtooth,
+			Label:  name + "(sawtooth)",
+		},
+		Factory:  factory,
+		Provider: inst,
+	}
+
+	sine := &lib.InstrumentRegistration{
+		Selector: lib.InstrumentSelector{
+			Name:   name,
+			Preset: the8BitsPresetSine,
+			Label:  name + "(sine)",
+		},
+		Factory:  factory,
+		Provider: inst,
+	}
+
+	square := &lib.InstrumentRegistration{
+		Selector: lib.InstrumentSelector{
+			Name:   name,
+			Preset: the8BitsPresetSquare,
+			Label:  name + "(square)",
+		},
+		Factory:  factory,
+		Provider: inst,
+	}
+
+	triangle := &lib.InstrumentRegistration{
+		Selector: lib.InstrumentSelector{
+			Name:   name,
+			Preset: the8BitsPresetTriangle,
+			Label:  name + "(triangle)",
+		},
+		Factory:  factory,
+		Provider: inst,
+	}
+
+	return []*lib.InstrumentRegistration{noise, sawtooth, sine, square, triangle}
+}
+
+func (inst *The8BitsInstrumentProvider) _impl() lib.InstrumentProvider {
+	return inst
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+type inner8BitsInstrumentFactory struct {
+	provider lib.InstrumentProvider
+}
+
+// CreateInstrument implements [lib.InstrumentFactory].
+func (inst *inner8BitsInstrumentFactory) CreateInstrument(ip *lib.InstrumentParams) (*lib.InstrumentHolder, error) {
+
+	if ip == nil {
+		return nil, fmt.Errorf("InstrumentParams is nil")
+	}
+
+	instrument := &inner8BitsInstrumentImpl{}
+
+	holder := &lib.InstrumentHolder{
+
+		Instrument: instrument,
+		Factory:    inst,
+		Provider:   inst.provider,
+		Selector:   ip.Selector,
+		Context:    ip.Context,
+		Channel:    ip.Channel,
+
+		OnLoad:   instrument.onload,
+		OnUnload: instrument.onunload,
+	}
+
+	instrument.oty = inst.innerGetOscillatorType(ip.Selector.Preset)
+
+	engine := ip.Context.Engine
+	err := instrument.init(engine.GetEngineContext())
+	if err != nil {
+		return nil, err
+	}
+
+	return holder, nil
+}
+
+func (inst *inner8BitsInstrumentFactory) innerGetOscillatorType(preset string) webaudioapi.OscillatorType {
+	switch preset {
+
+	case the8BitsPresetNoise:
+		return webaudioapi.OscillatorTypeCustom
+
+	case the8BitsPresetSawtooth:
+		return webaudioapi.OscillatorTypeSawtooth
+
+	case the8BitsPresetSine:
+		return webaudioapi.OscillatorTypeSine
+
+	case the8BitsPresetSquare:
+		return webaudioapi.OscillatorTypeSquare
+
+	case the8BitsPresetTriangle:
+		return webaudioapi.OscillatorTypeTriangle
+	}
+	return webaudioapi.OscillatorTypeSawtooth
+}
+
+func (inst *inner8BitsInstrumentFactory) _impl() lib.InstrumentFactory {
+	return inst
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+type inner8BitsInstrumentImpl struct {
+	out   webaudioapi.GainNode
+	audio webaudioapi.AudioContext
+	oty   webaudioapi.OscillatorType
+}
+
+// Dispatch implements [lib.Instrument].
+func (inst *inner8BitsInstrumentImpl) Dispatch(events ...*lib.MidiEvent) error {
+
+	audio := inst.audio
+	osc := audio.CreateOscillator()
+	now := audio.GetCurrentTime()
+
+	osc.SetType(inst.oty)
+	osc.Connect(inst.out)
+
+	osc.Start(now)
+	osc.Stop(now + 1)
+
+	return nil
+}
+
+// GetOutput implements [lib.Instrument].
+func (inst *inner8BitsInstrumentImpl) GetOutput() webaudioapi.AudioNode {
+	return inst.out
+}
+
+func (inst *inner8BitsInstrumentImpl) init(ec *lib.EngineContext) error {
+
+	audio := ec.AudioContext
+	node1 := audio.CreateGain()
+
+	inst.out = node1
+	inst.audio = audio
+
+	return nil
+}
+
+func (inst *inner8BitsInstrumentImpl) onload(h *lib.InstrumentHolder) error {
+
+	chl := h.Channel
+	node1 := inst.out
+	node2 := chl.GetInput()
+
+	if node1 != nil && node2 != nil {
+		node1.Connect(node2)
+	}
+
+	return nil
+}
+
+func (inst *inner8BitsInstrumentImpl) onunload(h *lib.InstrumentHolder) error {
+
+	node1 := inst.out
+
+	if node1 != nil {
+		node1.Disconnect()
+	}
+
+	return nil
+}
+
+func (inst *inner8BitsInstrumentImpl) _impl() lib.Instrument {
+	return inst
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// EOF
