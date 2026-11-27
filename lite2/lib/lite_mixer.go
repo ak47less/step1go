@@ -29,6 +29,8 @@ type Mixer interface {
 type MixerChannel interface {
 	io.Closer
 
+	ResetLevelMax()
+
 	// getters
 
 	GetInfo(dst *MixerChannelInfo) *MixerChannelInfo
@@ -36,6 +38,15 @@ type MixerChannel interface {
 	GetInput() webaudioapi.AudioNode
 
 	GetOutput() webaudioapi.AudioNode
+
+	// 获取电平 (高速) 值
+	GetLevelHF() LevelDB
+
+	// 获取电平 (低速) 值
+	GetLevelLF() LevelDB
+
+	// 获取电平最大值
+	GetLevelMax() LevelDB
 
 	// setters
 

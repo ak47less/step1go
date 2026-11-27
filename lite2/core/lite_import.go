@@ -17,7 +17,8 @@ type MidiNoteVelocity = common.MidiNoteVelocity
 
 type Logger = common.Logger
 
-type GainLevel = common.GainDB
+// 表示电平的(dB)值
+type LevelDB = common.GainDB
 
 type GainDB = common.GainDB
 
