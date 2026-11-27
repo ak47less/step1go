@@ -1036,6 +1036,14 @@
       white-space: nowrap;
     }
 
+    .mixer-meter-frame {
+      display: grid;
+      height: 156px;
+      grid-template-columns: 15px 25px;
+      gap: 5px;
+      align-items: stretch;
+    }
+
     .mixer-meter-track {
       position: relative;
       width: 15px;
@@ -1048,6 +1056,48 @@
         linear-gradient(0deg, transparent 0 74%, rgba(255, 154, 102, 0.24) 74% 100%),
         #0c100d;
       box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.48);
+    }
+
+    .mixer-meter-scale {
+      position: relative;
+      height: 156px;
+      color: #566159;
+      font-family: var(--mono);
+      font-size: 6px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .mixer-meter-scale span {
+      position: absolute;
+      left: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      transform: translateY(50%);
+      white-space: nowrap;
+    }
+
+    .mixer-meter-scale span::before {
+      width: 4px;
+      height: 1px;
+      flex: 0 0 auto;
+      background: #3a443b;
+      content: "";
+    }
+
+    .mixer-meter-scale span[data-level-db="0"],
+    .mixer-meter-scale span[data-level-db="-12"],
+    .mixer-meter-scale span[data-level-db="-24"],
+    .mixer-meter-scale span[data-level-db="-36"],
+    .mixer-meter-scale span[data-level-db="-48"] {
+      color: #7d8a7f;
+    }
+
+    .mixer-meter-scale span[data-level-db="0"]::before {
+      width: 6px;
+      background: var(--orange);
     }
 
     .mixer-meter-track b {

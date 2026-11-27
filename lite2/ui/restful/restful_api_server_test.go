@@ -398,6 +398,9 @@ func TestSPAIncludesMixerPanel(t *testing.T) {
 		`data-mixer-marker="lf"`,
 		`data-mixer-marker="max"`,
 		`lfMarker.style.bottom`,
+		`MIXER_LEVEL_SCALE`,
+		`mixer-meter-scale`,
+		`data-level-db`,
 		`refreshMixerLevels`,
 		`window.setInterval(refreshMixerLevels`,
 	}
@@ -412,6 +415,7 @@ func TestSPAIncludesMixerPanel(t *testing.T) {
 		".mixer-strip",
 		".mixer-control-deck",
 		".mixer-meter-track",
+		".mixer-meter-scale",
 		".mixer-level-marker",
 		".mixer-max-marker",
 		"writing-mode: vertical-lr",

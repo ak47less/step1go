@@ -614,6 +614,16 @@
         return `${mixerLevelPercent(value).toFixed(2)}%`;
       }
 
+      const MIXER_LEVEL_SCALE = Object.freeze([6, 0, -6, -12, -24, -36, -48, -60]);
+
+      function renderMixerLevelScale() {
+        return MIXER_LEVEL_SCALE.map((level) => `
+          <span data-level-db="${level}" style="bottom:${makeMixerLevelPercent(level)}">
+            ${level > 0 ? `+${level}` : level}
+          </span>
+        `).join("");
+      }
+
       function mixerChannelSignature(mixer) {
         const channels = Array.isArray(mixer?.channels) ? mixer.channels : [];
         return [
@@ -650,12 +660,17 @@
               <div class="mixer-meter-list" aria-label="${label} 电平">
                 <div class="mixer-meter-row">
                   <span>LEVEL</span>
-                  <div class="mixer-meter-track">
-                    <b data-mixer-level="hf"></b>
-                    <i class="mixer-level-marker mixer-lf-marker"
-                      data-mixer-marker="lf"></i>
-                    <i class="mixer-level-marker mixer-max-marker"
-                      data-mixer-marker="max"></i>
+                  <div class="mixer-meter-frame">
+                    <div class="mixer-meter-track">
+                      <b data-mixer-level="hf"></b>
+                      <i class="mixer-level-marker mixer-lf-marker"
+                        data-mixer-marker="lf"></i>
+                      <i class="mixer-level-marker mixer-max-marker"
+                        data-mixer-marker="max"></i>
+                    </div>
+                    <div class="mixer-meter-scale" aria-hidden="true">
+                      ${renderMixerLevelScale()}
+                    </div>
                   </div>
                   <div class="mixer-meter-footer">
                     <output data-mixer-level-value="hf">—</output>
