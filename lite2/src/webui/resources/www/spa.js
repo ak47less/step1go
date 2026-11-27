@@ -47,10 +47,13 @@
         steps: [],
         tracks: [],
         cells: [],
+        mixer: null,
+        mixerSignature: "",
         selectedBank: 0,
         selectedTrack: 0,
         selectedCell: null,
         cellSaving: false,
+        mixerBusy: false,
         busy: false,
         loading: false,
         midiOctave: 3,
@@ -62,6 +65,8 @@
       const activeMidiNoteCounts = new Map();
       let midiRequestChain = Promise.resolve();
       let midiLastErrorAt = 0;
+      let mixerPollInFlight = false;
+      let mixerLastErrorAt = 0;
 
       const $ = (selector, root = document) => root.querySelector(selector);
       const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -107,6 +112,12 @@
         midiVelocity: $("#midi-velocity"),
         midiVelocityValue: $("#midi-velocity-value"),
         midiActivity: $("#midi-activity"),
+        mixerSummary: $("#mixer-summary"),
+        mixerOpenForm: $("#mixer-open-form"),
+        mixerChannelName: $("#mixer-channel-name"),
+        mixerOpenChannel: $("#mixer-open-channel"),
+        mixerResetAll: $("#mixer-reset-all"),
+        mixerChannels: $("#mixer-channels"),
         actionEditor: $("#action-editor"),
         actionResponse: $("#action-response"),
         executeActions: $("#execute-actions"),
@@ -430,7 +441,8 @@
           ["cube", api("/cube")],
           ["banksResponse", api("/banks")],
           ["stepsResponse", api("/steps")],
-          ["tracksResponse", api("/tracks")]
+          ["tracksResponse", api("/tracks")],
+          ["mixer", api("/mixer")]
         ];
         const settled = await Promise.allSettled(requests.map(([, promise]) => promise));
         const failures = [];
@@ -510,6 +522,7 @@
         renderEngine();
         renderTransport();
         renderStatus();
+        renderMixer();
         renderTimelines();
         renderBanks();
         renderSequence();
@@ -579,6 +592,208 @@
           }
           valueNode.textContent = String(value).toUpperCase();
           card.classList.toggle("is-on", key === "audio.state" && value === "running");
+        });
+      }
+
+      function mixerChannels() {
+        return Array.isArray(state.mixer?.channels) ? state.mixer.channels : [];
+      }
+
+      function formatMixerDB(value) {
+        const number = Number(value);
+        return Number.isFinite(number) ? `${number.toFixed(1)} dB` : "−∞ dB";
+      }
+
+      function mixerLevelPercent(value) {
+        const number = Number(value);
+        if (!Number.isFinite(number)) return 0;
+        return Math.max(0, Math.min(100, ((number + 60) / 66) * 100));
+      }
+
+      function makeMixerLevelPercent(value) {
+        return `${mixerLevelPercent(value).toFixed(2)}%`;
+      }
+
+      function mixerChannelSignature(mixer) {
+        const channels = Array.isArray(mixer?.channels) ? mixer.channels : [];
+        return [
+          mixer?.masterChannel || "master",
+          ...channels.map((channel) => `${channel.name}:${channel.index}`)
+        ].join("|");
+      }
+
+      function renderMixerChannel(channel, masterChannel) {
+        const isMaster = channel.name === masterChannel;
+        const name = escapeHTML(channel.name);
+        const label = escapeHTML(channel.label || channel.name);
+        const indexLabel = isMaster ? "M" : pad(Number(channel.index) || 0);
+        const gain = Number.isFinite(Number(channel.gainDb)) ? Number(channel.gainDb) : 0;
+        const closeButton = isMaster ? "" : `
+          <button class="mixer-action mixer-action-danger" type="button"
+            data-mixer-action="close" title="关闭通道">
+            关闭
+          </button>
+        `;
+        return `
+          <article class="mixer-strip${isMaster ? " is-master" : ""}"
+            data-mixer-channel="${name}">
+            <div class="mixer-strip-head">
+              <span class="mixer-index">${indexLabel}</span>
+              <div class="mixer-channel-copy">
+                <strong>${label}</strong>
+                <small>${name}</small>
+              </div>
+              <span class="mixer-state" data-mixer-state>—</span>
+            </div>
+
+            <div class="mixer-control-deck">
+              <div class="mixer-meter-list" aria-label="${label} 电平">
+                <div class="mixer-meter-row">
+                  <span>HF</span>
+                  <div class="mixer-meter-track">
+                    <b data-mixer-level="hf"></b>
+                    <i data-mixer-max="hf"></i>
+                  </div>
+                  <output data-mixer-level-value="hf">—</output>
+                </div>
+                <div class="mixer-meter-row">
+                  <span>LF</span>
+                  <div class="mixer-meter-track">
+                    <b data-mixer-level="lf"></b>
+                    <i data-mixer-max="lf"></i>
+                  </div>
+                  <output data-mixer-level-value="lf">—</output>
+                </div>
+              </div>
+
+              <label class="mixer-gain-control">
+                <output data-mixer-gain-value>${formatMixerDB(gain)}</output>
+                <input type="range" min="-60" max="24" step="0.5" value="${gain}"
+                  data-mixer-control="gain" aria-label="${label} 增益">
+                <span>Gain</span>
+              </label>
+            </div>
+
+            <div class="mixer-toggle-row">
+              <label class="mixer-toggle">
+                <input type="checkbox" data-mixer-control="enabled"
+                  ${channel.enabled ? "checked" : ""}> 启用
+              </label>
+              <label class="mixer-toggle">
+                <input type="checkbox" data-mixer-control="solo"
+                  ${channel.solo ? "checked" : ""}> Solo
+              </label>
+              <label class="mixer-toggle">
+                <input type="checkbox" data-mixer-control="mute"
+                  ${channel.mute ? "checked" : ""}> Mute
+              </label>
+            </div>
+
+            <div class="mixer-strip-actions">
+              <button class="mixer-action" type="button" data-mixer-action="reset-max">
+                重置峰值
+              </button>
+              ${closeButton}
+            </div>
+          </article>
+        `;
+      }
+
+      function updateMixerChannelCard(card, channel) {
+        const name = String(channel.name);
+        const isMaster = name === (state.mixer?.masterChannel || "master");
+        const disabled = !channel.enabled;
+        card.classList.toggle("is-master", isMaster);
+        card.classList.toggle("is-disabled", disabled);
+        card.classList.toggle("is-muted", Boolean(channel.mute));
+        card.classList.toggle("is-solo", Boolean(channel.solo));
+
+        const stateLabel = $("[data-mixer-state]", card);
+        if (stateLabel) {
+          stateLabel.textContent = disabled
+            ? "OFF"
+            : channel.mute
+              ? "MUTE"
+              : channel.solo
+                ? "SOLO"
+                : "ON";
+          stateLabel.dataset.state = disabled
+            ? "off"
+            : channel.mute
+              ? "mute"
+              : channel.solo
+                ? "solo"
+                : "on";
+        }
+
+        const levels = channel.levels || {};
+        const hf = Number(levels.hfDb);
+        const lf = Number(levels.lfDb);
+        const max = Number(levels.maxDb);
+        const hfFill = $('[data-mixer-level="hf"]', card);
+        const lfFill = $('[data-mixer-level="lf"]', card);
+        const hfMax = $('[data-mixer-max="hf"]', card);
+        const lfMax = $('[data-mixer-max="lf"]', card);
+        if (hfFill) hfFill.style.height = makeMixerLevelPercent(hf);
+        if (lfFill) lfFill.style.height = makeMixerLevelPercent(lf);
+        if (hfMax) hfMax.style.bottom = makeMixerLevelPercent(max);
+        if (lfMax) lfMax.style.bottom = makeMixerLevelPercent(max);
+        const hfValue = $('[data-mixer-level-value="hf"]', card);
+        const lfValue = $('[data-mixer-level-value="lf"]', card);
+        if (hfValue) hfValue.textContent = formatMixerDB(hf);
+        if (lfValue) lfValue.textContent = formatMixerDB(lf);
+
+        if (!state.mixerBusy) {
+          const gain = $('[data-mixer-control="gain"]', card);
+          if (gain && document.activeElement !== gain) {
+            gain.value = String(Number(channel.gainDb) || 0);
+          }
+          const gainValue = $("[data-mixer-gain-value]", card);
+          if (gainValue) gainValue.textContent = formatMixerDB(channel.gainDb);
+          ["enabled", "solo", "mute"].forEach((field) => {
+            const checkbox = $(`[data-mixer-control="${field}"]`, card);
+            if (checkbox && document.activeElement !== checkbox) {
+              checkbox.checked = Boolean(channel[field]);
+            }
+          });
+        }
+      }
+
+      function renderMixer() {
+        const mixer = state.mixer;
+        const channels = mixerChannels();
+        const count = Number(mixer?.channelCount) || channels.length;
+        els.mixerSummary.textContent = channels.length
+          ? `${count} CH · ${channels.length - 1} TRACK`
+          : "Mixer 不可用";
+        els.mixerSummary.classList.toggle("is-active", channels.length > 0);
+        els.mixerOpenChannel.disabled = state.mixerBusy;
+        els.mixerResetAll.disabled = state.mixerBusy || channels.length === 0;
+
+        if (!channels.length) {
+          state.mixerSignature = "";
+          els.mixerChannels.innerHTML = '<div class="mixer-empty">暂无调音台通道。</div>';
+          return;
+        }
+
+        const signature = mixerChannelSignature(mixer);
+        if (signature !== state.mixerSignature) {
+          const masterChannel = mixer?.masterChannel || "master";
+          els.mixerChannels.innerHTML = channels
+            .map((channel) => renderMixerChannel(channel, masterChannel))
+            .join("");
+          state.mixerSignature = signature;
+        }
+
+        $$("input, button", els.mixerChannels).forEach((control) => {
+          control.disabled = state.mixerBusy;
+        });
+        const cards = $$("[data-mixer-channel]", els.mixerChannels);
+        channels.forEach((channel) => {
+          const card = cards.find((item) => (
+            item.dataset.mixerChannel === String(channel.name)
+          ));
+          if (card) updateMixerChannelCard(card, channel);
         });
       }
 
@@ -760,6 +975,182 @@
         els.noteVelocity.disabled = disabled;
         els.saveCellNote.disabled = disabled;
         els.clearCellNote.disabled = disabled || !cell?.note;
+      }
+
+      function setMixerBusy(busy) {
+        state.mixerBusy = busy;
+        els.mixerChannelName.disabled = busy;
+        els.mixerOpenChannel.disabled = busy;
+        els.mixerResetAll.disabled = busy || mixerChannels().length === 0;
+        $$("input, button", els.mixerChannels).forEach((control) => {
+          control.disabled = busy;
+        });
+      }
+
+      function upsertMixerChannel(channel) {
+        const masterChannel = state.mixer?.masterChannel || "master";
+        const channels = mixerChannels().slice();
+        const index = channels.findIndex((item) => item.name === channel.name);
+        if (index >= 0) {
+          channels[index] = channel;
+        } else {
+          channels.push(channel);
+        }
+        state.mixer = {
+          ...(state.mixer || {}),
+          masterChannel,
+          channelCount: channels.length,
+          channels
+        };
+      }
+
+      function removeMixerChannel(name) {
+        if (!state.mixer) return;
+        const channels = mixerChannels().filter((channel) => channel.name !== name);
+        state.mixer = {
+          ...state.mixer,
+          channelCount: channels.length,
+          channels
+        };
+        state.mixerSignature = "";
+      }
+
+      async function openMixerChannel(event) {
+        event.preventDefault();
+        if (state.mixerBusy) return;
+        const name = els.mixerChannelName.value.trim();
+        if (!name) {
+          showError("请输入要打开的 Mixer 通道名称。");
+          els.mixerChannelName.focus();
+          return;
+        }
+
+        setMixerBusy(true);
+        try {
+          const channel = await api("/mixer/channels", {
+            method: "POST",
+            body: { name }
+          });
+          upsertMixerChannel(channel);
+          els.mixerChannelName.value = "";
+          renderMixer();
+          toast(`Mixer 通道 ${name} 已打开`);
+          clearError();
+        } catch (error) {
+          showError(describeError(error));
+          toast(describeError(error), "error");
+        } finally {
+          setMixerBusy(false);
+          renderMixer();
+        }
+      }
+
+      async function patchMixerChannel(name, patch, message) {
+        if (state.mixerBusy) return;
+        setMixerBusy(true);
+        try {
+          const channel = await api(`/mixer/channels/${encodeURIComponent(name)}`, {
+            method: "PATCH",
+            body: patch
+          });
+          upsertMixerChannel(channel);
+          renderMixer();
+          toast(message);
+          clearError();
+        } catch (error) {
+          showError(describeError(error));
+          toast(describeError(error), "error");
+          await refreshMixerLevels();
+        } finally {
+          setMixerBusy(false);
+          renderMixer();
+        }
+      }
+
+      function updateMixerChannelLevels(name, levels) {
+        if (!state.mixer || !levels) return;
+        const channels = mixerChannels().map((channel) => (
+          channel.name === name ? { ...channel, levels } : channel
+        ));
+        state.mixer = { ...state.mixer, channels };
+      }
+
+      async function resetMixerChannelMax(name) {
+        if (state.mixerBusy) return;
+        setMixerBusy(true);
+        try {
+          const result = await api(
+            `/mixer/channels/${encodeURIComponent(name)}/levels/reset-max`,
+            { method: "POST", body: {} }
+          );
+          updateMixerChannelLevels(name, result?.levels);
+          renderMixer();
+          toast(`${name} 的峰值已重置`);
+          clearError();
+        } catch (error) {
+          showError(describeError(error));
+          toast(describeError(error), "error");
+        } finally {
+          setMixerBusy(false);
+          renderMixer();
+        }
+      }
+
+      async function resetAllMixerMax() {
+        const channels = mixerChannels();
+        if (state.mixerBusy || !channels.length) return;
+        setMixerBusy(true);
+        const results = await Promise.allSettled(channels.map((channel) => (
+          api(`/mixer/channels/${encodeURIComponent(channel.name)}/levels/reset-max`, {
+            method: "POST",
+            body: {}
+          })
+        )));
+        const failures = results.filter((result) => result.status === "rejected");
+        await refreshMixerLevels();
+        setMixerBusy(false);
+        renderMixer();
+        if (failures.length) {
+          showError(`有 ${failures.length} 个通道峰值重置失败。`);
+        } else {
+          toast("全部通道峰值已重置");
+          clearError();
+        }
+      }
+
+      async function closeMixerChannel(name) {
+        if (state.mixerBusy || name === (state.mixer?.masterChannel || "master")) return;
+        setMixerBusy(true);
+        try {
+          await api(`/mixer/channels/${encodeURIComponent(name)}`, { method: "DELETE" });
+          removeMixerChannel(name);
+          renderMixer();
+          toast(`Mixer 通道 ${name} 已关闭`);
+          clearError();
+        } catch (error) {
+          showError(describeError(error));
+          toast(describeError(error), "error");
+        } finally {
+          setMixerBusy(false);
+          renderMixer();
+        }
+      }
+
+      async function refreshMixerLevels() {
+        if (document.hidden || state.loading || mixerPollInFlight) return;
+        mixerPollInFlight = true;
+        try {
+          state.mixer = await api("/mixer");
+          renderMixer();
+        } catch (error) {
+          const now = Date.now();
+          if (now - mixerLastErrorAt > 10000) {
+            mixerLastErrorAt = now;
+            showError(`Mixer 电平刷新失败：${describeError(error)}`);
+          }
+        } finally {
+          mixerPollInFlight = false;
+        }
       }
 
       function setBusy(busy) {
@@ -1072,6 +1463,48 @@
         els.cellForm.addEventListener("submit", saveCellNote);
         els.clearCellNote.addEventListener("click", clearCellNote);
         els.bankForm.addEventListener("submit", saveBank);
+        els.mixerOpenForm.addEventListener("submit", openMixerChannel);
+        els.mixerResetAll.addEventListener("click", resetAllMixerMax);
+        els.mixerChannels.addEventListener("input", (event) => {
+          const gain = event.target.closest?.('[data-mixer-control="gain"]');
+          if (!gain) return;
+          const card = gain.closest("[data-mixer-channel]");
+          const value = $("[data-mixer-gain-value]", card);
+          if (value) value.textContent = formatMixerDB(gain.value);
+        });
+        els.mixerChannels.addEventListener("change", (event) => {
+          const control = event.target.closest?.("[data-mixer-control]");
+          const card = control?.closest("[data-mixer-channel]");
+          if (!control || !card) return;
+          const name = card.dataset.mixerChannel;
+          const field = control.dataset.mixerControl;
+          if (field === "gain") {
+            const gain = Number(control.value);
+            if (Number.isFinite(gain)) {
+              patchMixerChannel(name, { gainDb: gain },
+                `${name} 增益已设为 ${formatMixerDB(gain)}`);
+            }
+            return;
+          }
+          const labels = {
+            enabled: control.checked ? "已启用" : "已禁用",
+            solo: control.checked ? "Solo 已开启" : "Solo 已关闭",
+            mute: control.checked ? "已静音" : "已取消静音"
+          };
+          patchMixerChannel(name, { [field]: control.checked },
+            `${name} ${labels[field] || "状态已更新"}`);
+        });
+        els.mixerChannels.addEventListener("click", (event) => {
+          const action = event.target.closest?.("[data-mixer-action]");
+          const card = action?.closest("[data-mixer-channel]");
+          if (!action || !card) return;
+          const name = card.dataset.mixerChannel;
+          if (action.dataset.mixerAction === "reset-max") {
+            resetMixerChannelMax(name);
+          } else if (action.dataset.mixerAction === "close") {
+            closeMixerChannel(name);
+          }
+        });
         els.executeActions.addEventListener("click", executeActions);
         $("#fill-status-action").addEventListener("click", fillStatusAction);
         $("#fill-start-action").addEventListener("click", fillStartAction);
@@ -1163,6 +1596,7 @@
         renderMidiKeyboard();
         loadDashboard();
         window.setInterval(refreshLive, 4000);
+        window.setInterval(refreshMixerLevels, 120);
       }
 
       init();

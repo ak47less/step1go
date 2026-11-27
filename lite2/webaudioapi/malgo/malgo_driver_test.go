@@ -394,3 +394,36 @@ func TestOscillatorWaveforms(t *testing.T) {
 		})
 	}
 }
+
+func TestSimpleUsingOfDriver(t *testing.T) {
+
+	var driver webaudioapi.Driver
+	driver = new(TheMalgoDriver)
+
+	factory := driver.GetFactory()
+	audio, err := factory.CreateAudioContext()
+	if err != nil {
+		t.Error(err)
+		return
+	}
+
+	audio.Resume()
+	dest := audio.GetDestination()
+
+	gain := audio.CreateGain()
+	osc := audio.CreateOscillator()
+
+	gain.GetGain().SetValue(0.5)
+
+	osc.GetFrequency().SetValue(440)
+	osc.SetType(webaudioapi.OscillatorTypeSawtooth)
+
+	osc.Connect(gain)
+	gain.Connect(dest)
+
+	osc.Start(0)
+	time.Sleep(time.Second * 3)
+	osc.Stop(0)
+
+	t.Log("done")
+}

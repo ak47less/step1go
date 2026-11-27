@@ -189,6 +189,35 @@
         </div>
       </section>
 
+      <section class="panel mixer-panel" aria-labelledby="mixer-heading">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Mixer / monitor</p>
+            <h2 id="mixer-heading">Mixer 调音台</h2>
+            <p>监看通道电平，调整增益、Solo、Mute 与启用状态</p>
+          </div>
+          <span class="state-pill" id="mixer-summary" role="status" aria-live="polite">
+            等待 Mixer 数据
+          </span>
+        </div>
+        <div class="panel-body">
+          <div class="mixer-toolbar">
+            <form class="mixer-open-form" id="mixer-open-form">
+              <label for="mixer-channel-name">打开通道</label>
+              <input id="mixer-channel-name" name="name" placeholder="例如 track_0"
+                autocomplete="off" required>
+              <button class="button button-small" type="submit" id="mixer-open-channel">打开</button>
+            </form>
+            <button class="button button-small" type="button" id="mixer-reset-all">
+              重置全部峰值
+            </button>
+          </div>
+          <div class="mixer-channels" id="mixer-channels" aria-label="调音台通道">
+            <div class="mixer-empty">正在读取调音台数据…</div>
+          </div>
+        </div>
+      </section>
+
       <section class="workspace-grid">
         <article class="panel sequence-panel">
           <div class="panel-header">

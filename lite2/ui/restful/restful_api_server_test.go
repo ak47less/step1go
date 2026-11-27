@@ -369,6 +369,55 @@ func TestSPAIncludesMidiKeyboard(t *testing.T) {
 	}
 }
 
+func TestSPAIncludesMixerPanel(t *testing.T) {
+	web, _ := newTestWebServer(t)
+	handler := web.handler()
+
+	html := requireSPAAsset(t, handler, "/")
+	htmlMarkers := []string{
+		`id="mixer-heading"`,
+		`id="mixer-summary"`,
+		`id="mixer-open-form"`,
+		`id="mixer-reset-all"`,
+		`id="mixer-channels"`,
+	}
+	for _, marker := range htmlMarkers {
+		if !strings.Contains(html, marker) {
+			t.Fatalf("SPA HTML does not contain mixer panel marker %q", marker)
+		}
+	}
+
+	script := requireSPAAsset(t, handler, "/spa.js")
+	scriptMarkers := []string{
+		`api("/mixer")`,
+		`/mixer/channels/${encodeURIComponent(name)}`,
+		`/levels/reset-max`,
+		`data-mixer-control="gain"`,
+		`mixer-control-deck`,
+		`hfFill.style.height`,
+		`refreshMixerLevels`,
+		`window.setInterval(refreshMixerLevels`,
+	}
+	for _, marker := range scriptMarkers {
+		if !strings.Contains(script, marker) {
+			t.Fatalf("SPA script does not contain mixer panel marker %q", marker)
+		}
+	}
+
+	stylesheet := requireSPAAsset(t, handler, "/spa.css")
+	for _, marker := range []string{
+		".mixer-strip",
+		".mixer-control-deck",
+		".mixer-meter-track",
+		"writing-mode: vertical-lr",
+		".mixer-toggle",
+	} {
+		if !strings.Contains(stylesheet, marker) {
+			t.Fatalf("SPA stylesheet does not contain mixer panel marker %q", marker)
+		}
+	}
+}
+
 func TestStatusAndCommands(t *testing.T) {
 	web, controller := newTestWebServer(t)
 	handler := web.handler()

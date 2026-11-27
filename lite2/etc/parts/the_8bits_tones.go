@@ -3,6 +3,7 @@ package parts
 import (
 	"fmt"
 
+	"github.com/ak47less/step1go/common"
 	"github.com/ak47less/step1go/lite2/lib"
 	"github.com/ak47less/step1go/lite2/webaudioapi"
 )
@@ -162,14 +163,32 @@ type inner8BitsInstrumentImpl struct {
 func (inst *inner8BitsInstrumentImpl) Dispatch(events ...*lib.MidiEvent) error {
 
 	audio := inst.audio
-	osc := audio.CreateOscillator()
 	now := audio.GetCurrentTime()
 
-	osc.SetType(inst.oty)
-	osc.Connect(inst.out)
+	for _, evt := range events {
 
-	osc.Start(now)
-	osc.Stop(now + 1)
+		typ := evt.Type
+		note := evt.Note
+
+		if typ == lib.MET_NOTE_ON && note != nil {
+
+			var pi common.PitchInfo
+			note.Number.GetInfo(&pi)
+			freq := pi.Frequency
+
+			osc := audio.CreateOscillator()
+
+			osc.SetType(inst.oty)
+			osc.Connect(inst.out)
+			osc.GetFrequency().SetValue(float64(freq))
+			osc.GetDetune().SetValue(0)
+
+			osc.Start(now)
+			osc.Stop(now + 1)
+
+		}
+
+	}
 
 	return nil
 }
@@ -183,6 +202,8 @@ func (inst *inner8BitsInstrumentImpl) init(ec *lib.EngineContext) error {
 
 	audio := ec.AudioContext
 	node1 := audio.CreateGain()
+
+	node1.GetGain().SetValue(0.5)
 
 	inst.out = node1
 	inst.audio = audio

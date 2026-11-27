@@ -29,7 +29,11 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 
 	// driver
 
-	cfg.Driver = mock.NewMockDriver()
+	driver := cfg.Driver
+	if driver == nil {
+		driver = mock.NewMockDriver()
+		cfg.Driver = driver
+	}
 
 	// props
 
