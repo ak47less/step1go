@@ -303,8 +303,9 @@ func (inst *innerMixerChannel) SetLabel(label string) {
 }
 
 const (
-	innerMixerLevelSilence LevelDB = -100
-	innerMixerLevelLFRate  float64 = 0.2
+	innerMixerLevelSilence       LevelDB = -100
+	innerMixerLevelLFAttackRate  float64 = 0.9
+	innerMixerLevelLFReleaseRate float64 = 0.08
 )
 
 func newInnerMixerChannel(
@@ -610,11 +611,16 @@ func (inst *innerMixerChannel) innerAdvanceLevelLocked(smoothLF bool) {
 		return
 	}
 
-	// HF reports the latest analyser peak. LF is an exponential moving
-	// average, while Max is a peak hold until ResetLevelMax is called.
+	// HF reports the latest analyser peak. LF behaves like an envelope
+	// follower: rises quickly but decays slowly. Max is a peak hold until
+	// ResetLevelMax is called.
 	inst.levelHF = level
 	if smoothLF {
-		inst.levelLF += LevelDB(float64(level-inst.levelLF) * innerMixerLevelLFRate)
+		rate := innerMixerLevelLFReleaseRate
+		if level > inst.levelLF {
+			rate = innerMixerLevelLFAttackRate
+		}
+		inst.levelLF += LevelDB(float64(level-inst.levelLF) * rate)
 	}
 	if level > inst.levelMax {
 		inst.levelMax = level

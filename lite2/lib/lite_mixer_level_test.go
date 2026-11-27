@@ -48,3 +48,32 @@ func TestMixerChannelLevelReportsSilence(t *testing.T) {
 		t.Fatalf("silent HF level = %f dB, want %f dB", got, innerMixerLevelSilence)
 	}
 }
+
+func TestMixerChannelLFHasFastAttackAndSlowRelease(t *testing.T) {
+	analyser := &testMixerAnalyser{
+		samples: []float32{0.5},
+	}
+	channel := newInnerMixerChannel(nil, "test", 1)
+	channel.analyser = analyser
+
+	start := channel.GetLevelLF()
+	analyser.samples = []float32{0.1}
+	falling := channel.GetLevelLF()
+	analyser.samples = []float32{1}
+	rising := channel.GetLevelLF()
+
+	wantFalling := start + LevelDB(float64((-20-start))*innerMixerLevelLFReleaseRate)
+	if math.Abs(float64(falling-wantFalling)) > 0.001 {
+		t.Fatalf("falling LF = %f dB, want %f dB", falling, wantFalling)
+	}
+	wantRising := falling + LevelDB(float64((-falling))*innerMixerLevelLFAttackRate)
+	if math.Abs(float64(rising-wantRising)) > 0.001 {
+		t.Fatalf("rising LF = %f dB, want %f dB", rising, wantRising)
+	}
+
+	fallStep := math.Abs(float64(falling - start))
+	riseStep := math.Abs(float64(rising - falling))
+	if riseStep <= fallStep {
+		t.Fatalf("LF attack step %f must be faster than release step %f", riseStep, fallStep)
+	}
+}
