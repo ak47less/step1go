@@ -43,6 +43,7 @@ func (inst *CubeInitializer) innerInitTracks() error {
 		if err != nil {
 			return err
 		}
+		track.MixerChannel = chl
 		ih.Channel = chl
 		ih.Context = ic
 		ih.Selector = sel

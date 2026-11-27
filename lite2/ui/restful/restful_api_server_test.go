@@ -156,6 +156,17 @@ func newTestWebServer(t *testing.T) (*innerWebServer, *fakeActionController) {
 	transportContext.Transport = transport
 	engineContext.AC = context
 
+	mixer := lib.NewMixer()
+	mixer.Update(context)
+	context.Mixer = mixer
+	for _, track := range cube.Tracks {
+		channel, err := mixer.OpenChannel(lib.MixerChannelName(track.Name))
+		if err != nil {
+			t.Fatalf("open mixer channel for %q: %v", track.Name, err)
+		}
+		track.MixerChannel = channel
+	}
+
 	controller := &fakeActionController{
 		context: &lib.ActionContext{
 			AC: context,
