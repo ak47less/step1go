@@ -51,10 +51,10 @@ func (inst *innerInstrumentRegistry) innerOnCreate() error {
 	return nil
 }
 
-func (inst *innerInstrumentRegistry) innerLoadDefaultInfo() (*InstrumentInfo, error) {
+func (inst *innerInstrumentRegistry) innerLoadDefaultInfo() (*InstrumentSelector, error) {
 
 	ac := inst.context.ac
-	info := new(InstrumentInfo)
+	info := new(InstrumentSelector)
 	gett := ac.Properties.Getter().Required()
 
 	const (
@@ -86,8 +86,8 @@ type innerInstrumentManager struct {
 }
 
 // GetDefault implements [InstrumentManager].
-func (inst *innerInstrumentManager) GetDefault() InstrumentInfo {
-	var dst InstrumentInfo
+func (inst *innerInstrumentManager) GetDefault() InstrumentSelector {
+	var dst InstrumentSelector
 	src := inst.context.theDefault
 	if src != nil {
 		dst = *src
@@ -96,14 +96,14 @@ func (inst *innerInstrumentManager) GetDefault() InstrumentInfo {
 }
 
 // FindRegistration implements [InstrumentManager].
-func (inst *innerInstrumentManager) FindRegistration(info *InstrumentInfo, use_default bool) (*InstrumentRegistration, error) {
+func (inst *innerInstrumentManager) FindRegistration(info *InstrumentSelector, use_default bool) (*InstrumentRegistration, error) {
 
 	c, err := inst.context.getcache()
 	if err != nil {
 		return nil, err
 	}
 
-	var info2 InstrumentInfo
+	var info2 InstrumentSelector
 	if info == nil {
 		info2 = inst.GetDefault()
 		info = &info2
@@ -123,9 +123,9 @@ func (inst *innerInstrumentManager) FindRegistration(info *InstrumentInfo, use_d
 }
 
 // ListInstruments implements [InstrumentManager].
-func (inst *innerInstrumentManager) ListInstruments() []*InstrumentInfo {
+func (inst *innerInstrumentManager) ListInstruments() []*InstrumentSelector {
 
-	dst := make([]*InstrumentInfo, 0)
+	dst := make([]*InstrumentSelector, 0)
 
 	c, err := inst.context.getcache()
 	if err != nil {
@@ -142,8 +142,8 @@ func (inst *innerInstrumentManager) ListInstruments() []*InstrumentInfo {
 			continue
 		}
 
-		item2 := new(InstrumentInfo)
-		*item2 = item1.InstrumentInfo
+		item2 := new(InstrumentSelector)
+		*item2 = item1.Selector
 		dst = append(dst, item2)
 	}
 
@@ -183,7 +183,7 @@ func (inst *innerInstrumentRegCache) find(key innerInstrumentRegKey) (*Instrumen
 	return item, nil
 }
 
-func (inst *innerInstrumentRegCache) getKey(info *InstrumentInfo) innerInstrumentRegKey {
+func (inst *innerInstrumentRegCache) getKey(info *InstrumentSelector) innerInstrumentRegKey {
 	if info == nil {
 		return ""
 	}
@@ -248,7 +248,7 @@ func (inst *innerInstrumentRegCache) addRegistration(reg *InstrumentRegistration
 		return fmt.Errorf("param(s) is nil")
 	}
 
-	key := inst.getKey(&reg.InstrumentInfo)
+	key := inst.getKey(&reg.Selector)
 	inst.table[key] = reg
 	return nil
 }
@@ -260,7 +260,7 @@ type innerInstrumentRegContext struct {
 	manager    InstrumentManager
 	registry   InstrumentRegistry
 	cache      *innerInstrumentRegCache
-	theDefault *InstrumentInfo
+	theDefault *InstrumentSelector
 }
 
 func (inst *innerInstrumentRegContext) getcache() (*innerInstrumentRegCache, error) {

@@ -45,7 +45,7 @@ func (inst *CubeInitializer) innerInitTracks() error {
 		}
 		ih.Channel = chl
 		ih.Context = ic
-		ih.Info = sel
+		ih.Selector = sel
 	}
 
 	return nil

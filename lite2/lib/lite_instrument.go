@@ -16,7 +16,7 @@ type InstrumentLoader interface {
 	LoadInstrument(h *InstrumentHolder) (*InstrumentHolder, error)
 }
 
-type InstrumentInfo struct {
+type InstrumentSelector struct {
 	Name   string
 	Label  string
 	Preset string
@@ -24,12 +24,10 @@ type InstrumentInfo struct {
 
 type InstrumentContext struct {
 	Engine Engine
-
-	// Audio webaudioapi.AudioContext
 }
 
 type InstrumentParams struct {
-	InstrumentInfo
+	Selector InstrumentSelector
 
 	Context *InstrumentContext
 
@@ -45,7 +43,7 @@ type InstrumentProvider interface {
 }
 
 type InstrumentRegistration struct {
-	InstrumentInfo
+	Selector InstrumentSelector
 
 	Factory InstrumentFactory
 
@@ -53,11 +51,11 @@ type InstrumentRegistration struct {
 }
 
 type InstrumentManager interface {
-	FindRegistration(info *InstrumentInfo, use_default bool) (*InstrumentRegistration, error)
+	FindRegistration(sel *InstrumentSelector, use_default bool) (*InstrumentRegistration, error)
 
-	ListInstruments() []*InstrumentInfo
+	ListInstruments() []*InstrumentSelector
 
-	GetDefault() InstrumentInfo
+	GetDefault() InstrumentSelector
 }
 
 type InstrumentRegistry interface {
@@ -129,7 +127,7 @@ func (inst *DefaultInstrumentLoader) innerLoadWithFactory(h *InstrumentHolder, f
 
 	ip := new(InstrumentParams)
 
-	ip.InstrumentInfo = h.Info
+	ip.Selector = h.Selector
 	ip.Channel = h.Channel
 	ip.Context = h.Context
 
@@ -167,14 +165,14 @@ func (inst *DefaultInstrumentLoader) innerLoadWithContext(h *InstrumentHolder, i
 
 	ec := ic.Engine.GetEngineContext()
 	im := ec.AC.InstrumentManager
-	info := &h.Info
+	info := &h.Selector
 
 	reg, err := im.FindRegistration(info, true)
 	if err != nil {
 		return err
 	}
 
-	h.Info = reg.InstrumentInfo
+	h.Selector = reg.Selector
 	h.Provider = reg.Provider
 	h.Factory = reg.Factory
 
@@ -209,7 +207,7 @@ func (inst *DefaultInstrumentLoader) _impl() InstrumentLoader {
 ////////////////////////////////////////////////////////////////////////////////
 
 type InstrumentHolder struct {
-	Info InstrumentInfo
+	Selector InstrumentSelector
 
 	Context *InstrumentContext
 
