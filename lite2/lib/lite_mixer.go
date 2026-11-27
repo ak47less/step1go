@@ -50,6 +50,8 @@ type MixerChannel interface {
 
 	// setters
 
+	SetLabel(label string)
+
 	SetIndex(index int)
 
 	SetGain(gain GainDB)
@@ -75,12 +77,16 @@ type MixerChannelInfo struct {
 	Gain GainDB
 
 	Index int
+
+	LevelHF  LevelDB
+	LevelLF  LevelDB
+	LevelMax LevelDB
 }
 
-type MixerChannelHolder interface {
-	GetChannel() (MixerChannel, error)
-}
+// type MixerChannelHolder interface {
+// 	GetChannel() (MixerChannel, error)
+// }
 
-type MixerChannelLoader interface {
-	LoadChannel() (MixerChannel, error)
-}
+// type MixerChannelLoader interface {
+// 	LoadChannel() (MixerChannel, error)
+// }

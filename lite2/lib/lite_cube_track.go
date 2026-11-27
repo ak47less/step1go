@@ -19,11 +19,6 @@ type Track struct {
 
 	Enabled bool
 
-	// 使用  MixerChannel 代替:
-	// Solo    bool
-	// Mute    bool
-	// Gain    GainDB
-
 	Index TrackIndex
 
 	Name TrackName
@@ -36,12 +31,9 @@ type Track struct {
 
 	MidiChannel core.MidiChannelNum
 
-	Instrument       Instrument
 	InstrumentHolder InstrumentHolder
-	InstrumentInfo   InstrumentInfo
 
-	MixerChannel       MixerChannel
-	MixerChannelHolder MixerChannelHolder
+	MixerChannel MixerChannel
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -54,10 +46,12 @@ func (array TrackArray) Init(cap uint) TrackArray {
 		var i uint
 		array = make(TrackArray, cap)
 		for i = 0; i < cap; i++ {
-			label := fmt.Sprintf("track_%d", i)
+			name := fmt.Sprintf("track_%d", i)
 			item := &Track{
 				Index: TrackIndex(i),
-				Label: label,
+				Label: name,
+				Name:  TrackName(name),
+				Order: int(i),
 			}
 			array[i] = item
 		}
@@ -77,6 +71,17 @@ func (array TrackArray) Slice(length uint) TrackSlice {
 
 func (array TrackArray) Capacity() uint {
 	return uint(len(array))
+}
+
+func (array TrackArray) GetTrack(index int) (*Track, error) {
+	count := int(array.Capacity())
+	if 0 <= index && index < count {
+		tr := array[index]
+		if tr != nil {
+			return tr, nil
+		}
+	}
+	return nil, fmt.Errorf("array: track is nil with index(%d)", index)
 }
 
 ////////////////////////////////////////////////////////////////////////////////

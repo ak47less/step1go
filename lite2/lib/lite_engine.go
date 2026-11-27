@@ -36,8 +36,7 @@ type EngineContext struct {
 	AudioContext AudioContext
 
 	// 用一个乐器作为MIDI输入接口
-	Instrument       Instrument
-	InstrumentHolder InstrumentHolder
+	Instrument Instrument
 
 	Positions Positions
 

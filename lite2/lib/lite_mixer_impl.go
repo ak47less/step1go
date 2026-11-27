@@ -270,6 +270,14 @@ type innerMixerChannel struct {
 	levelBins  []float32
 }
 
+// SetLabel implements [MixerChannel].
+func (inst *innerMixerChannel) SetLabel(label string) {
+	if inst == nil {
+		return
+	}
+	inst.info.Label = label
+}
+
 const (
 	innerMixerLevelSilence LevelDB = -100
 	innerMixerLevelLFRate  float64 = 0.2

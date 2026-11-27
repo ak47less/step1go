@@ -42,6 +42,17 @@ func (array BankArray) Init(cap uint) BankArray {
 	return array
 }
 
+func (array BankArray) GetBank(index int) (*Bank, error) {
+	count := int(array.Capacity())
+	if 0 <= index && index < count {
+		ba := array[index]
+		if ba != nil {
+			return ba, nil
+		}
+	}
+	return nil, fmt.Errorf("array: bank is nil with index(%d)", index)
+}
+
 func (array BankArray) Slice(length uint) BankSlice {
 	dst := array
 	cap := array.Capacity()

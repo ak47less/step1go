@@ -207,19 +207,6 @@ func (inst *innerWebServer) midiInputInstrument() (lib.Instrument, error) {
 		}
 	}
 
-	if engineContext.InstrumentHolder != nil {
-		instrument, err := engineContext.InstrumentHolder.GetInstrument()
-		if err != nil {
-			return nil, &midiInputError{
-				status:  http.StatusServiceUnavailable,
-				code:    "SERVICE_UNAVAILABLE",
-				message: fmt.Sprintf("MIDI input instrument is unavailable: %v", err),
-			}
-		}
-		if instrument != nil {
-			return instrument, nil
-		}
-	}
 	if engineContext.Instrument != nil {
 		return engineContext.Instrument, nil
 	}

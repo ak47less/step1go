@@ -1,5 +1,7 @@
 package lib
 
+import "fmt"
+
 ////////////////////////////////////////////////////////////////////////////////
 
 type CubeConfig struct {
@@ -17,9 +19,13 @@ type CubeConfig struct {
 
 type Cube struct {
 
-	// CurrentBankIndex  BankIndex
 	// CurrentStepIndex  StepIndex
-	// CurrentTrackIndex TrackIndex
+
+	CurrentBank      *Bank
+	CurrentBankIndex BankIndex
+
+	CurrentTrack      *Track
+	CurrentTrackIndex TrackIndex
 
 	Cells   CellManager
 	Buffers CubeBuffers
@@ -115,6 +121,66 @@ func (inst *Cube) innerBindCells(cells CellManager, banks BankArray, steps StepA
 	}
 
 	return nil
+}
+
+func (inst *Cube) GetCurrentBank() (*Bank, error) {
+
+	if inst == nil {
+		return nil, fmt.Errorf("instance of Cube is nil")
+	}
+
+	bank := inst.CurrentBank
+	idx := inst.CurrentBankIndex
+
+	if bank != nil {
+		if bank.Index == idx {
+			return bank, nil
+		}
+	}
+
+	// to load by index
+
+	ban2, err := inst.Buffers.BankBuffer.GetBank(int(idx))
+	if err != nil {
+		return nil, err
+	}
+	if ban2 == nil {
+		return nil, fmt.Errorf("bank is nil")
+	}
+
+	inst.CurrentBank = ban2
+	inst.CurrentBankIndex = ban2.Index
+	return ban2, nil
+}
+
+func (inst *Cube) GetCurrentTrack() (*Track, error) {
+
+	if inst == nil {
+		return nil, fmt.Errorf("instance of Cube is nil")
+	}
+
+	track := inst.CurrentTrack
+	idx := inst.CurrentTrackIndex
+
+	if track != nil {
+		if track.Index == idx {
+			return track, nil
+		}
+	}
+
+	// to load by index
+
+	tr2, err := inst.Buffers.TrackBuffer.GetTrack(int(idx))
+	if err != nil {
+		return nil, err
+	}
+	if tr2 == nil {
+		return nil, fmt.Errorf("track is nil")
+	}
+
+	inst.CurrentTrack = tr2
+	inst.CurrentTrackIndex = tr2.Index
+	return tr2, nil
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -2,9 +2,6 @@ package lib
 
 import (
 	"fmt"
-	"sort"
-	"strings"
-	"sync"
 
 	"github.com/ak47less/step1go/lite2/webaudioapi"
 )
@@ -15,12 +12,8 @@ type Instrument interface {
 	GetOutput() webaudioapi.AudioNode
 }
 
-type InstrumentHolder interface {
-	GetInstrument() (Instrument, error)
-}
-
 type InstrumentLoader interface {
-	LoadInstrument(info *InstrumentInfo) (Instrument, error)
+	LoadInstrument(h *InstrumentHolder) (*InstrumentHolder, error)
 }
 
 type InstrumentInfo struct {
@@ -31,16 +24,20 @@ type InstrumentInfo struct {
 
 type InstrumentContext struct {
 	Engine Engine
+
+	// Audio webaudioapi.AudioContext
 }
 
 type InstrumentParams struct {
 	InstrumentInfo
 
 	Context *InstrumentContext
+
+	Channel MixerChannel
 }
 
 type InstrumentFactory interface {
-	CreateInstrument(ip *InstrumentParams) (Instrument, error)
+	CreateInstrument(ip *InstrumentParams) (*InstrumentHolder, error)
 }
 
 type InstrumentProvider interface {
@@ -56,72 +53,16 @@ type InstrumentRegistration struct {
 }
 
 type InstrumentManager interface {
-	FindRegistration(info *InstrumentInfo) (*InstrumentRegistration, error)
+	FindRegistration(info *InstrumentInfo, use_default bool) (*InstrumentRegistration, error)
 
 	ListInstruments() []*InstrumentInfo
 
-	GetDefault() *InstrumentInfo
+	GetDefault() InstrumentInfo
 }
 
 type InstrumentRegistry interface {
 	Register(provider InstrumentProvider) error
 }
-
-////////////////////////////////////////////////////////////////////////////////
-
-// type AutoInstrumentRegistry struct {
-// 	context *ApplicationContext
-// }
-
-// // GetLifeCycle implements [Life].
-// func (inst *AutoInstrumentRegistry) GetLifeCycle() *LifeCycle {
-// 	lc := &LifeCycle{
-// 		OnInit:   inst.innerOnInit,
-// 		OnCreate: inst.innerOnCreate,
-// 	}
-// 	return lc
-// }
-
-// func (inst *AutoInstrumentRegistry) innerOnInit(ac *ApplicationContext) error {
-// 	inst.context = ac
-// 	return nil
-// }
-
-// func (inst *AutoInstrumentRegistry) innerOnCreate() error {
-// 	return inst.innerScanForInstruments()
-// }
-
-// func (inst *AutoInstrumentRegistry) innerScanForInstruments() error {
-
-// 	src := inst.context.Parts
-// 	namelist := src.ListNames()
-
-// 	for _, name := range namelist {
-// 		info, err := src.GetInfoByName(name)
-// 		if err != nil {
-// 			return err
-// 		}
-// 		part := info.Part
-// 		provider, ok := part.(InstrumentProvider)
-// 		if ok && provider != nil {
-// 			err = inst.Register(provider)
-// 			if err != nil {
-// 				return err
-// 			}
-// 		}
-// 	}
-
-// 	return nil
-// }
-
-// // Register implements [InstrumentRegistry].
-// func (inst *AutoInstrumentRegistry) Register(ip InstrumentProvider) error {
-// 	panic("unimplemented")
-// }
-
-// func (inst *AutoInstrumentRegistry) _impl() (InstrumentRegistry, Life) {
-// 	return inst, inst
-// }
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -142,258 +83,203 @@ func NewInstrumentRegistry() InstrumentRegistry {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-type innerInstrumentRegistry struct {
-	context *innerInstrumentRegContext
+type DefaultInstrumentLoader struct {
 }
 
-// GetLifeCycle implements [Life].
-func (inst *innerInstrumentRegistry) GetLifeCycle() *LifeCycle {
-	return &LifeCycle{
-		Order:    0,
-		OnInit:   inst.innerOnInit,
-		OnCreate: inst.innerOnCreate,
-	}
-}
+// LoadInstrument implements [InstrumentLoader].
+func (inst *DefaultInstrumentLoader) LoadInstrument(h *InstrumentHolder) (*InstrumentHolder, error) {
 
-// Register implements [InstrumentRegistry].
-func (inst *innerInstrumentRegistry) Register(provider InstrumentProvider) error {
-	c, err := inst.context.getcache()
-	if err != nil {
-		return err
-	}
-	return c.addProvider(provider)
-}
-
-func (inst *innerInstrumentRegistry) innerOnInit(ac *ApplicationContext) error {
-	inst.context.ac = ac
-	ac.InstrumentManager = inst.context.manager
-	return nil
-}
-
-func (inst *innerInstrumentRegistry) innerOnCreate() error {
-
-	info, err := inst.innerLoadDefaultInfo()
-	if err != nil {
-		return err
+	if inst == nil || h == nil {
+		return nil, fmt.Errorf("param(s) is nil")
 	}
 
-	_, err = inst.context.getcache()
-	if err != nil {
-		return err
+	if h.Instrument != nil {
+		return h, nil
 	}
 
-	inst.context.theDefault = info
-	return nil
-}
-
-func (inst *innerInstrumentRegistry) innerLoadDefaultInfo() (*InstrumentInfo, error) {
-
-	ac := inst.context.ac
-	info := new(InstrumentInfo)
-	gett := ac.Properties.Getter().Required()
-
-	const (
-		keyDefaultName   = "instrument.default.name"
-		keyDefaultLabel  = "instrument.default.label"
-		keyDefaultPreset = "instrument.default.preset"
-	)
-
-	info.Name = gett.GetString(keyDefaultName)
-	info.Label = gett.GetString(keyDefaultLabel)
-	info.Preset = gett.GetString(keyDefaultPreset)
-
-	err := gett.Error()
-	if err != nil {
-		return nil, err
+	if h.Instrument == nil && h.Factory != nil {
+		err := inst.innerLoadWithFactory(h, h.Factory)
+		if err != nil {
+			return nil, err
+		}
 	}
 
-	return info, nil
-}
-
-func (inst *innerInstrumentRegistry) _impl() (InstrumentRegistry, Life) {
-	return inst, inst
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-type innerInstrumentManager struct {
-	context *innerInstrumentRegContext
-}
-
-// GetDefault implements [InstrumentManager].
-func (inst *innerInstrumentManager) GetDefault() *InstrumentInfo {
-	dst := new(InstrumentInfo)
-	src := inst.context.theDefault
-	if src != nil {
-		*dst = *src
-	}
-	return dst
-}
-
-// FindRegistration implements [InstrumentManager].
-func (inst *innerInstrumentManager) FindRegistration(info *InstrumentInfo) (*InstrumentRegistration, error) {
-
-	c, err := inst.context.getcache()
-	if err != nil {
-		return nil, err
+	if h.Instrument == nil && h.Provider != nil {
+		err := inst.innerLoadWithProvider(h, h.Provider)
+		if err != nil {
+			return nil, err
+		}
 	}
 
-	key := c.getKey(info)
-	return c.find(key)
-}
-
-// ListInstruments implements [InstrumentManager].
-func (inst *innerInstrumentManager) ListInstruments() []*InstrumentInfo {
-
-	dst := make([]*InstrumentInfo, 0)
-
-	c, err := inst.context.getcache()
-	if err != nil {
-		return dst
+	if h.Instrument == nil && h.Context != nil {
+		err := inst.innerLoadWithContext(h, h.Context)
+		if err != nil {
+			return nil, err
+		}
 	}
 
-	mu := &c.mu
-	mu.Lock()
-	defer mu.Unlock()
+	if h.Instrument == nil {
+		return nil, fmt.Errorf("no required params to load Instrument")
+	}
 
-	for _, item1 := range c.table {
+	return inst.innerInvokeOnLoad(h)
+}
 
-		if item1 == nil {
+func (inst *DefaultInstrumentLoader) innerLoadWithFactory(h *InstrumentHolder, factory InstrumentFactory) error {
+
+	ip := new(InstrumentParams)
+
+	ip.InstrumentInfo = h.Info
+	ip.Channel = h.Channel
+	ip.Context = h.Context
+
+	h2, err := factory.CreateInstrument(ip)
+	if err == nil && h2 != nil {
+		*h = *h2
+	}
+	return err
+}
+
+func (inst *DefaultInstrumentLoader) innerLoadWithProvider(h *InstrumentHolder, pro InstrumentProvider) error {
+
+	list := pro.ListRegistrations()
+
+	for _, item := range list {
+		if item == nil {
 			continue
 		}
-
-		item2 := new(InstrumentInfo)
-		*item2 = item1.InstrumentInfo
-		dst = append(dst, item2)
+		if item.Factory == nil {
+			continue
+		}
+		h.Provider = pro
+		h.Factory = item.Factory
+		return inst.innerLoadWithFactory(h, h.Factory)
 	}
 
-	sort.Slice(dst, func(i, j int) bool {
-		o1 := dst[i]
-		o2 := dst[j]
-		n := strings.Compare(o1.Label, o2.Label)
-		return n < 0
-	})
-
-	return dst
+	return fmt.Errorf("no factory in the InstrumentProvider")
 }
 
-func (inst *innerInstrumentManager) _impl() InstrumentManager {
+func (inst *DefaultInstrumentLoader) innerLoadWithContext(h *InstrumentHolder, ic *InstrumentContext) error {
+
+	if inst == nil || h == nil || ic == nil {
+		return fmt.Errorf("DefaultInstrumentLoader.innerLoadWithContext() : params is nil")
+	}
+
+	ec := ic.Engine.GetEngineContext()
+	im := ec.AC.InstrumentManager
+	info := &h.Info
+
+	reg, err := im.FindRegistration(info, true)
+	if err != nil {
+		return err
+	}
+
+	h.Info = reg.InstrumentInfo
+	h.Provider = reg.Provider
+	h.Factory = reg.Factory
+
+	return inst.innerLoadWithFactory(h, h.Factory)
+}
+
+func (inst *DefaultInstrumentLoader) innerInvokeOnLoad(h *InstrumentHolder) (*InstrumentHolder, error) {
+
+	if inst == nil || h == nil {
+		return nil, fmt.Errorf("DefaultInstrumentLoader.innerInvokeOnLoad(): params is nil")
+	}
+
+	instr := h.Instrument
+	on := h.OnLoad
+
+	if instr == nil || on == nil {
+		return h, nil
+	}
+
+	err := on(h)
+	if err != nil {
+		return nil, err
+	}
+
+	return h, nil
+}
+
+func (inst *DefaultInstrumentLoader) _impl() InstrumentLoader {
 	return inst
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-type innerInstrumentRegKey string
+type InstrumentHolder struct {
+	Info InstrumentInfo
 
-type innerInstrumentRegCache struct {
-	table map[innerInstrumentRegKey]*InstrumentRegistration
-	mu    sync.Mutex
+	Context *InstrumentContext
+
+	Instrument Instrument
+
+	Factory InstrumentFactory
+
+	Provider InstrumentProvider
+
+	Loader InstrumentLoader
+
+	Channel MixerChannel
+
+	OnLoad func(h *InstrumentHolder) error
+
+	OnUnload func(h *InstrumentHolder) error
 }
 
-func (inst *innerInstrumentRegCache) find(key innerInstrumentRegKey) (*InstrumentRegistration, error) {
+func (inst *InstrumentHolder) Load() error {
 
-	mu := &inst.mu
-	mu.Lock()
-	defer mu.Unlock()
-
-	item := inst.table[key]
-	if item == nil {
-		return nil, fmt.Errorf("no InstrumentRegistration with key '%s'", key)
-	}
-	return item, nil
-}
-
-func (inst *innerInstrumentRegCache) getKey(info *InstrumentInfo) innerInstrumentRegKey {
-	if info == nil {
-		return ""
-	}
-	str := info.Name + "#" + info.Preset
-	return innerInstrumentRegKey(str)
-}
-
-func (inst *innerInstrumentRegCache) load(ctx *innerInstrumentRegContext) error {
-
-	src := ctx.ac.Parts
-	dst := inst.table
-	mu := &inst.mu
-
-	mu.Lock()
-	defer mu.Unlock()
-
-	if dst == nil {
-		dst = make(map[innerInstrumentRegKey]*InstrumentRegistration)
-		inst.table = dst
+	if inst == nil {
+		return fmt.Errorf("instance of InstrumentHolder is nil")
 	}
 
-	namelist := src.ListNames()
+	loader := inst.Loader
+	instr := inst.Instrument
 
-	for _, name := range namelist {
-
-		pi, err := src.GetInfoByName(name)
-		if err != nil {
-			return err
-		}
-
-		err = inst.innerTryLoadItem(pi.Part)
-		if err != nil {
-			return err
-		}
+	if instr != nil {
+		return nil
 	}
+
+	if loader == nil {
+		loader = new(DefaultInstrumentLoader)
+		inst.Loader = loader
+	}
+
+	h2, err := loader.LoadInstrument(inst)
+	if err != nil {
+		return err
+	}
+
+	*inst = *h2
 
 	return nil
 }
 
-func (inst *innerInstrumentRegCache) innerTryLoadItem(item any) error {
-	provider, ok := item.(InstrumentProvider)
-	if ok {
-		return inst.addProvider(provider)
+func (inst *InstrumentHolder) Unload() error {
+
+	if inst == nil {
+		return nil
 	}
+
+	instr := inst.Instrument
+	on := inst.OnUnload
+
+	defer func() {
+		inst.Instrument = nil
+		inst.OnUnload = nil
+		inst.OnLoad = nil
+	}()
+
+	if instr == nil {
+		return nil
+	}
+
+	if on != nil {
+		return on(inst)
+	}
+
 	return nil
-}
-
-func (inst *innerInstrumentRegCache) addProvider(p InstrumentProvider) error {
-	tmp := p.ListRegistrations()
-	for _, reg := range tmp {
-		err := inst.addRegistration(reg)
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (inst *innerInstrumentRegCache) addRegistration(reg *InstrumentRegistration) error {
-
-	if inst == nil || reg == nil {
-		return fmt.Errorf("param(s) is nil")
-	}
-
-	key := inst.getKey(&reg.InstrumentInfo)
-	inst.table[key] = reg
-	return nil
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-type innerInstrumentRegContext struct {
-	ac         *ApplicationContext
-	manager    InstrumentManager
-	registry   InstrumentRegistry
-	cache      *innerInstrumentRegCache
-	theDefault *InstrumentInfo
-}
-
-func (inst *innerInstrumentRegContext) getcache() (*innerInstrumentRegCache, error) {
-	c := inst.cache
-	if c == nil {
-		c = new(innerInstrumentRegCache)
-		err := c.load(inst)
-		if err != nil {
-			return nil, err
-		}
-		inst.cache = c
-	}
-	return c, nil
 }
 
 ////////////////////////////////////////////////////////////////////////////////
