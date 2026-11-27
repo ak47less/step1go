@@ -2,6 +2,7 @@ package lib
 
 import (
 	"fmt"
+	"math"
 	"reflect"
 	"strings"
 	"sync"
@@ -256,11 +257,23 @@ func (inst *innerMixer) _impl() (Mixer, Life) {
 type innerMixerChannel struct {
 	mixer *innerMixer
 
-	mu     sync.RWMutex
-	info   MixerChannelInfo
-	node   webaudioapi.GainNode
-	closed bool
+	mu       sync.RWMutex
+	info     MixerChannelInfo
+	node     webaudioapi.GainNode
+	analyser webaudioapi.AnalyserNode
+	closed   bool
+
+	levelReady bool
+	levelHF    LevelDB
+	levelLF    LevelDB
+	levelMax   LevelDB
+	levelBins  []float32
 }
+
+const (
+	innerMixerLevelSilence LevelDB = -100
+	innerMixerLevelLFRate  float64 = 0.2
+)
 
 func newInnerMixerChannel(
 	mixer *innerMixer,
@@ -276,6 +289,9 @@ func newInnerMixerChannel(
 			Gain:    0,
 			Index:   index,
 		},
+		levelHF:  innerMixerLevelSilence,
+		levelLF:  innerMixerLevelSilence,
+		levelMax: innerMixerLevelSilence,
 	}
 }
 
@@ -318,7 +334,70 @@ func (inst *innerMixerChannel) GetInput() webaudioapi.AudioNode {
 
 // GetOutput implements [MixerChannel].
 func (inst *innerMixerChannel) GetOutput() webaudioapi.AudioNode {
-	return inst.GetInput()
+	if inst == nil {
+		return nil
+	}
+
+	inst.mu.RLock()
+	defer inst.mu.RUnlock()
+	if !innerIsNil(inst.analyser) {
+		return inst.analyser
+	}
+	if inst.node != nil {
+		return inst.node
+	}
+	return nil
+}
+
+// ResetLevelMax implements [MixerChannel].
+func (inst *innerMixerChannel) ResetLevelMax() {
+	if inst == nil {
+		return
+	}
+
+	inst.mu.Lock()
+	inst.innerAdvanceLevelLocked(false)
+	inst.levelMax = inst.levelHF
+	inst.mu.Unlock()
+}
+
+// GetLevelHF implements [MixerChannel].
+func (inst *innerMixerChannel) GetLevelHF() LevelDB {
+	if inst == nil {
+		return innerMixerLevelSilence
+	}
+
+	inst.mu.Lock()
+	inst.innerAdvanceLevelLocked(false)
+	level := inst.levelHF
+	inst.mu.Unlock()
+	return level
+}
+
+// GetLevelLF implements [MixerChannel].
+func (inst *innerMixerChannel) GetLevelLF() LevelDB {
+	if inst == nil {
+		return innerMixerLevelSilence
+	}
+
+	inst.mu.Lock()
+	inst.innerAdvanceLevelLocked(true)
+	level := inst.levelLF
+	inst.mu.Unlock()
+	return level
+}
+
+// GetLevelMax implements [MixerChannel].
+func (inst *innerMixerChannel) GetLevelMax() LevelDB {
+	if inst == nil {
+		return innerMixerLevelSilence
+	}
+
+	inst.mu.Lock()
+	inst.innerAdvanceLevelLocked(false)
+	level := inst.levelMax
+	inst.mu.Unlock()
+	return level
 }
 
 // SetIndex implements [MixerChannel].
@@ -426,13 +505,29 @@ func (inst *innerMixer) innerBindChannelLocked(chl *innerMixerChannel) {
 		return
 	}
 
+	analyser := inst.audio.CreateAnalyser()
 	chl.node = node
+	if !innerIsNil(analyser) {
+		chl.analyser = analyser
+		analyser.SetSmoothingTimeConstant(0)
+		node.Connect(analyser)
+	}
+
+	var target webaudioapi.AudioNode
 	if chl == inst.master {
 		if destination := inst.audio.GetDestination(); !innerIsNil(destination) {
-			node.Connect(destination)
+			target = destination
 		}
 	} else if inst.master != nil && !innerIsNil(inst.master.node) {
-		node.Connect(inst.master.node)
+		target = inst.master.node
+	}
+
+	if !innerIsNil(chl.analyser) {
+		if !innerIsNil(target) {
+			chl.analyser.Connect(target)
+		}
+	} else if !innerIsNil(target) {
+		node.Connect(target)
 	}
 }
 
@@ -442,6 +537,11 @@ func (inst *innerMixerChannel) innerDisconnectLocked() {
 		inst.node.Disconnect()
 		inst.node = nil
 	}
+	if !innerIsNil(inst.analyser) {
+		inst.analyser.Disconnect()
+		inst.analyser = nil
+	}
+	inst.innerResetLevelLocked()
 	inst.mu.Unlock()
 }
 
@@ -460,7 +560,75 @@ func (inst *innerMixerChannel) innerCloseLocked() {
 		inst.node.Disconnect()
 		inst.node = nil
 	}
+	if !innerIsNil(inst.analyser) {
+		inst.analyser.Disconnect()
+		inst.analyser = nil
+	}
+	inst.innerResetLevelLocked()
 	inst.mu.Unlock()
+}
+
+func (inst *innerMixerChannel) innerAdvanceLevelLocked(smoothLF bool) {
+	level := inst.innerReadLevelLocked()
+	if !inst.levelReady {
+		inst.levelReady = true
+		inst.levelHF = level
+		inst.levelLF = level
+		inst.levelMax = level
+		return
+	}
+
+	// HF reports the latest analyser peak. LF is an exponential moving
+	// average, while Max is a peak hold until ResetLevelMax is called.
+	inst.levelHF = level
+	if smoothLF {
+		inst.levelLF += LevelDB(float64(level-inst.levelLF) * innerMixerLevelLFRate)
+	}
+	if level > inst.levelMax {
+		inst.levelMax = level
+	}
+}
+
+func (inst *innerMixerChannel) innerReadLevelLocked() LevelDB {
+	if innerIsNil(inst.analyser) {
+		return innerMixerLevelSilence
+	}
+
+	count := inst.analyser.GetFrequencyBinCount()
+	if count <= 0 {
+		return innerMixerLevelSilence
+	}
+	if cap(inst.levelBins) < count {
+		inst.levelBins = make([]float32, count)
+	} else {
+		inst.levelBins = inst.levelBins[:count]
+	}
+
+	inst.analyser.GetFloatFrequencyData(inst.levelBins)
+	found := false
+	level := math.Inf(-1)
+	for _, value := range inst.levelBins {
+		v := float64(value)
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			continue
+		}
+		if !found || v > level {
+			found = true
+			level = v
+		}
+	}
+	if !found {
+		return innerMixerLevelSilence
+	}
+	return LevelDB(level)
+}
+
+func (inst *innerMixerChannel) innerResetLevelLocked() {
+	inst.levelReady = false
+	inst.levelHF = innerMixerLevelSilence
+	inst.levelLF = innerMixerLevelSilence
+	inst.levelMax = innerMixerLevelSilence
+	inst.levelBins = inst.levelBins[:0]
 }
 
 func (inst *innerMixer) innerRefreshGainsLocked() {
