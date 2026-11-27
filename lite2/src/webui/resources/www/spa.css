@@ -999,9 +999,9 @@
     }
 
     .mixer-meter-list {
-      display: flex;
-      align-items: flex-end;
-      gap: 10px;
+      display: grid;
+      justify-items: center;
+      gap: 5px;
       transition: opacity 160ms ease;
     }
 
@@ -1031,15 +1031,16 @@
 
     .mixer-meter-row output {
       align-self: end;
+      color: var(--text);
       text-align: center;
       white-space: nowrap;
     }
 
     .mixer-meter-track {
       position: relative;
-      width: 13px;
+      width: 15px;
       height: 156px;
-      overflow: hidden;
+      overflow: visible;
       border: 1px solid #29322a;
       border-radius: 4px;
       background:
@@ -1060,21 +1061,75 @@
       transition: height 70ms linear;
     }
 
-    .mixer-meter-row:nth-child(2) .mixer-meter-track b {
-      background: linear-gradient(0deg, #247e6e 0%, var(--cyan) 68%, #c3fff4 100%);
-    }
-
-    .mixer-meter-track i {
+    .mixer-level-marker {
       position: absolute;
       z-index: 2;
-      right: -3px;
+      left: 50%;
       bottom: 0;
-      left: -3px;
+      width: 27px;
+      height: 2px;
+      margin-left: -13.5px;
+      border-radius: 999px;
+      transition: bottom 70ms linear;
+    }
+
+    .mixer-lf-marker {
+      background: var(--cyan);
+      box-shadow: 0 0 7px rgba(113, 231, 208, 0.75);
+    }
+
+    .mixer-max-marker {
+      z-index: 3;
+      height: 3px;
+      background: var(--orange);
+      box-shadow: 0 0 8px rgba(255, 154, 102, 0.85);
+    }
+
+    .mixer-meter-footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      white-space: nowrap;
+    }
+
+    .mixer-meter-key {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 7px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .mixer-meter-key span {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .mixer-meter-key span::before {
+      width: 8px;
       height: 2px;
       border-radius: 999px;
+      content: "";
+    }
+
+    .mixer-key-hf::before {
+      width: 5px;
+      height: 9px;
+      border-radius: 1px;
+      background: var(--accent);
+    }
+
+    .mixer-key-lf::before {
+      background: var(--cyan);
+    }
+
+    .mixer-key-max::before {
       background: var(--orange);
-      box-shadow: 0 0 7px rgba(255, 154, 102, 0.8);
-      transition: bottom 70ms linear;
     }
 
     .mixer-gain-control {

@@ -649,20 +649,22 @@
             <div class="mixer-control-deck">
               <div class="mixer-meter-list" aria-label="${label} 电平">
                 <div class="mixer-meter-row">
-                  <span>HF</span>
+                  <span>LEVEL</span>
                   <div class="mixer-meter-track">
                     <b data-mixer-level="hf"></b>
-                    <i data-mixer-max="hf"></i>
+                    <i class="mixer-level-marker mixer-lf-marker"
+                      data-mixer-marker="lf"></i>
+                    <i class="mixer-level-marker mixer-max-marker"
+                      data-mixer-marker="max"></i>
                   </div>
-                  <output data-mixer-level-value="hf">—</output>
-                </div>
-                <div class="mixer-meter-row">
-                  <span>LF</span>
-                  <div class="mixer-meter-track">
-                    <b data-mixer-level="lf"></b>
-                    <i data-mixer-max="lf"></i>
+                  <div class="mixer-meter-footer">
+                    <output data-mixer-level-value="hf">—</output>
+                    <div class="mixer-meter-key" aria-label="HF 柱状，LF 与 Max 横线">
+                      <span class="mixer-key-hf">HF</span>
+                      <span class="mixer-key-lf">LF</span>
+                      <span class="mixer-key-max">MAX</span>
+                    </div>
                   </div>
-                  <output data-mixer-level-value="lf">—</output>
                 </div>
               </div>
 
@@ -731,17 +733,19 @@
         const lf = Number(levels.lfDb);
         const max = Number(levels.maxDb);
         const hfFill = $('[data-mixer-level="hf"]', card);
-        const lfFill = $('[data-mixer-level="lf"]', card);
-        const hfMax = $('[data-mixer-max="hf"]', card);
-        const lfMax = $('[data-mixer-max="lf"]', card);
+        const lfMarker = $('[data-mixer-marker="lf"]', card);
+        const maxMarker = $('[data-mixer-marker="max"]', card);
         if (hfFill) hfFill.style.height = makeMixerLevelPercent(hf);
-        if (lfFill) lfFill.style.height = makeMixerLevelPercent(lf);
-        if (hfMax) hfMax.style.bottom = makeMixerLevelPercent(max);
-        if (lfMax) lfMax.style.bottom = makeMixerLevelPercent(max);
+        if (lfMarker) {
+          lfMarker.style.bottom = makeMixerLevelPercent(lf);
+          lfMarker.title = `LF ${formatMixerDB(lf)}`;
+        }
+        if (maxMarker) {
+          maxMarker.style.bottom = makeMixerLevelPercent(max);
+          maxMarker.title = `Max ${formatMixerDB(max)}`;
+        }
         const hfValue = $('[data-mixer-level-value="hf"]', card);
-        const lfValue = $('[data-mixer-level-value="lf"]', card);
         if (hfValue) hfValue.textContent = formatMixerDB(hf);
-        if (lfValue) lfValue.textContent = formatMixerDB(lf);
 
         if (!state.mixerBusy) {
           const gain = $('[data-mixer-control="gain"]', card);
