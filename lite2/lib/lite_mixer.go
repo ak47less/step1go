@@ -17,6 +17,8 @@ type Mixer interface {
 
 	CountChannels() int
 
+	ListChannelNames() []MixerChannelName
+
 	GetChannel(name MixerChannelName) (MixerChannel, error)
 
 	OpenChannel(name MixerChannelName) (MixerChannel, error)

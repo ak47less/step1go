@@ -31,6 +31,30 @@ type innerMixer struct {
 	master   *innerMixerChannel
 }
 
+// ListChannelNames implements [Mixer].
+func (inst *innerMixer) ListChannelNames() []MixerChannelName {
+
+	mu := &inst.mu
+	mu.RLock()
+	defer mu.RUnlock()
+
+	src := inst.order
+	dst := make([]MixerChannelName, 0)
+
+	for _, chl := range src {
+		if chl == nil {
+			continue
+		}
+		name := chl.info.Name
+		if name == "" {
+			continue
+		}
+		dst = append(dst, name)
+	}
+
+	return dst
+}
+
 func (inst *innerMixer) init() {
 	if inst == nil {
 		return

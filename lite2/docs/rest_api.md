@@ -1,11 +1,13 @@
 # STEP1 Lite2 REST API（草案）
 
 本文档定义 Web 前端与 STEP1 Lite2 后端之间的 HTTP/JSON 接口约定，接口范围来自当前
-`lib` 中的引擎、走带、状态、Cube（bank/step/track/cell）和 MIDI 相关能力。
+`lib` 中的引擎、走带、状态、Cube（bank/step/track/cell）、调音台（Mixer）和 MIDI
+相关能力。
 
 > 实现状态：`ui/restful` 已按本文提供基于标准库 `net/http` 的 HTTP 服务，服务器
 > 由 `WebServerConfig` 控制启用、主机和端口。引擎与走带命令最终由
-> `ActionController` 的后端实现执行。
+> `ActionController` 的后端实现执行。第 7 节的 Mixer 路由是新增接口约定，
+> `ui/restful` 的 HTTP 适配将在后续实现中接入。
 
 ## 1. 通用约定
 
@@ -16,7 +18,7 @@
 | Base URL | `http://localhost:8080/api/v1` |
 | 数据格式 | 请求和响应实体均为 JSON 对象，编码为 UTF-8 |
 | 请求头 | 写操作使用 `Content-Type: application/json` |
-| 资源标识 | bank、step、track 使用从 `0` 开始的整数索引 |
+| 资源标识 | bank、step、track 使用从 `0` 开始的整数索引；Mixer 通道使用名称 |
 | 时间单位 | 秒，使用 JSON 数字；允许小数 |
 | 认证 | 草案暂不定义认证；如需远程访问，应在部署层增加认证和访问控制 |
 
@@ -32,7 +34,8 @@
 - `POST` 用于执行不可自然映射为资源替换的操作，例如启动引擎或开始播放。
 - `PATCH` 用于部分更新资源。
 - `PUT` 用于完整设置可替换的状态，例如设置走带位置。
-- 成功读取返回 `200 OK`；成功执行命令返回 `200 OK`。
+- 成功读取返回 `200 OK`；成功执行命令返回 `200 OK`；成功删除且没有响应体时返回
+  `204 No Content`。
 - 参数错误返回 `400 Bad Request`；资源不存在返回 `404 Not Found`；当前状态不允许
   该操作返回 `409 Conflict`；音频驱动或引擎不可用返回 `503 Service Unavailable`。
 
@@ -83,6 +86,14 @@
 | `GET` | `/cells` | 列出或筛选 cell |
 | `GET` | `/cells/{cellName}` | 按名称查询 cell |
 | `PATCH` | `/cells/{cellName}` | 设置或清除 cell 的 MIDI note |
+| `GET` | `/mixer` | 查询调音台及所有通道的当前状态和电平 |
+| `GET` | `/mixer/channels` | 列出调音台通道 |
+| `POST` | `/mixer/channels` | 打开或获取命名通道 |
+| `GET` | `/mixer/channels/{channelName}` | 查询单个调音台通道 |
+| `PATCH` | `/mixer/channels/{channelName}` | 更新通道的启用、独奏、静音和增益 |
+| `DELETE` | `/mixer/channels/{channelName}` | 关闭非主通道 |
+| `GET` | `/mixer/channels/{channelName}/levels` | 查询单通道实时电平 |
+| `POST` | `/mixer/channels/{channelName}/levels/reset-max` | 重置单通道峰值保持 |
 | `POST` | `/midi/events` | 批量发送 MIDI 事件到后端 |
 | `POST` | `/actions` | 批量执行兼容 action |
 
@@ -487,9 +498,228 @@ GET /api/v1/cells?bankIndex=0&stepIndex=3
 成功响应返回更新后的完整 cell 对象，结构同 `GET /cells/{cellName}`；cell 名称不存在
 时返回 `404 Not Found`。当前接口仅支持编辑 `note`，不接受其他 cell 内容字段。
 
-## 7. MIDI 事件接口
+## 7. 调音台（Mixer）
 
-### 7.1 批量发送 MIDI 事件
+Mixer 使用名称管理通道。`master` 是固定的主通道名称，始终存在且不能被关闭；其他
+通道由客户端通过 `POST /mixer/channels` 打开。通道名称区分大小写，出现在路径中时
+必须进行 URL 编码，且当前路径参数不支持包含 `/` 的名称。
+
+通道的电平由音频图在读取时采样，单位为 dB。`hfDb` 是当前快速电平，`lfDb` 是经过
+平滑后的慢速电平，`maxDb` 是从上次重置以来保持的最高电平。静音、关闭或未启用的
+通道会逐渐回落到静音电平；当前实现使用 `-100` 表示静音。需要连续监看时，客户端
+应以固定间隔轮询，建议间隔为 `16..50 ms`。
+
+### 7.1 查询调音台
+
+`GET /mixer`
+
+返回调音台规模和所有通道的当前状态及电平。`channelCount` 包含主通道。
+
+```json
+{
+  "channelCount": 3,
+  "masterChannel": "master",
+  "channels": [
+    {
+      "name": "master",
+      "label": "master",
+      "index": 0,
+      "enabled": true,
+      "solo": false,
+      "mute": false,
+      "gainDb": 0,
+      "levels": {
+        "hfDb": -12.3,
+        "lfDb": -18.1,
+        "maxDb": -6.2
+      }
+    },
+    {
+      "name": "track-0",
+      "label": "track-0",
+      "index": 1,
+      "enabled": true,
+      "solo": false,
+      "mute": false,
+      "gainDb": -6,
+      "levels": {
+        "hfDb": -100,
+        "lfDb": -100,
+        "maxDb": -100
+      }
+    },
+    {
+      "name": "track-1",
+      "label": "track-1",
+      "index": 2,
+      "enabled": true,
+      "solo": true,
+      "mute": false,
+      "gainDb": 0,
+      "levels": {
+        "hfDb": -9.5,
+        "lfDb": -14.7,
+        "maxDb": -4.8
+      }
+    }
+  ]
+}
+```
+
+通道对象字段：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `name` | string | 通道的稳定名称，用于所有单项接口 |
+| `label` | string | 界面显示名称；当前由通道名称初始化，只读 |
+| `index` | integer | 通道索引；主通道为 `0` |
+| `enabled` | boolean | 是否启用通道处理 |
+| `solo` | boolean | 是否独奏；任一非主通道独奏时，未独奏通道静音 |
+| `mute` | boolean | 是否静音 |
+| `gainDb` | number | 配置增益，单位为 dB；`0` 表示不衰减 |
+| `levels` | object | 当前电平，字段定义见 7.7 |
+
+`solo`、`mute` 和 `enabled` 会叠加形成实际输出增益，但不会修改返回的 `gainDb`。
+主通道的 `solo` 字段不会触发其他通道的独奏隔离。
+
+### 7.2 列出通道
+
+`GET /mixer/channels`
+
+```json
+{
+  "items": [
+    {
+      "name": "master",
+      "label": "master",
+      "index": 0,
+      "enabled": true,
+      "solo": false,
+      "mute": false,
+      "gainDb": 0,
+      "levels": {
+        "hfDb": -12.3,
+        "lfDb": -18.1,
+        "maxDb": -6.2
+      }
+    }
+  ]
+}
+```
+
+`items` 包含主通道。列表顺序为通道打开顺序，主通道始终位于第一项。
+
+### 7.3 打开或获取通道
+
+`POST /mixer/channels`
+
+```json
+{
+  "name": "track-0"
+}
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `name` | string | 是 | 非空通道名称 |
+
+新建的通道默认启用、非独奏、非静音，增益为 `0 dB`，并分配当前最小的可用非负索引。
+操作是幂等的：名称已经存在时返回原通道，不会创建重复项。对已存在的主通道执行该
+操作同样返回主通道。
+
+成功响应返回完整通道对象，结构同 7.1 中的 `channels[]` 元素。名称为空或请求体
+包含未知字段时返回 `400 Bad Request`；Mixer 不可用时返回
+`503 Service Unavailable`。
+
+### 7.4 查询单个通道
+
+`GET /mixer/channels/{channelName}`
+
+成功响应返回完整通道对象，结构同 7.1 中的 `channels[]` 元素。通道不存在时返回
+`404 Not Found`。
+
+```http
+GET /api/v1/mixer/channels/track-0
+```
+
+### 7.5 控制通道
+
+`PATCH /mixer/channels/{channelName}`
+
+对通道控制参数进行部分更新，至少提供一个字段：
+
+```json
+{
+  "enabled": true,
+  "solo": false,
+  "mute": false,
+  "gainDb": -6
+}
+```
+
+| 字段 | 类型 | 约束 |
+| --- | --- | --- |
+| `enabled` | boolean | 是否启用通道 |
+| `solo` | boolean | 是否独奏 |
+| `mute` | boolean | 是否静音 |
+| `gainDb` | number | 有限数值，单位为 dB |
+| `index` | integer | 非负通道索引 |
+
+省略的字段保持不变。成功响应返回更新后的完整通道对象。请求体为空、没有可更新字段、
+字段类型错误或数值非法时返回 `400 Bad Request`；通道不存在时返回 `404 Not Found`。
+主通道可以修改 `enabled`、`mute`、`gainDb` 和 `index`。
+
+### 7.6 关闭通道
+
+`DELETE /mixer/channels/{channelName}`
+
+关闭非主通道并断开该通道的音频连接。关闭后该名称可重新打开，新通道使用默认控制值
+和新的电平状态。
+
+成功返回 `204 No Content`。通道不存在或已经关闭时同样返回 `204 No Content`；
+尝试关闭 `master` 返回 `409 Conflict`。
+
+### 7.7 查询通道电平
+
+`GET /mixer/channels/{channelName}/levels`
+
+```json
+{
+  "name": "track-0",
+  "index": 1,
+  "levels": {
+    "hfDb": -12.3,
+    "lfDb": -18.1,
+    "maxDb": -6.2
+  }
+}
+```
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `hfDb` | number | 最新快速电平，单位 dB |
+| `lfDb` | number | 指数平滑后的慢速电平，单位 dB |
+| `maxDb` | number | 自上次重置以来保持的最高电平，单位 dB |
+
+每次读取会更新快速电平、慢速电平和峰值保持状态。通道没有分析节点或音频尚未初始化
+时，各电平返回 `-100`。通道不存在时返回 `404 Not Found`。
+
+### 7.8 重置峰值保持
+
+`POST /mixer/channels/{channelName}/levels/reset-max`
+
+请求体可以为空对象：
+
+```json
+{}
+```
+
+将 `maxDb` 重置为当前采样电平，随后继续跟踪新的峰值。成功响应返回更新后的电平
+对象，结构同 7.7。通道不存在时返回 `404 Not Found`。
+
+## 8. MIDI 事件接口
+
+### 8.1 批量发送 MIDI 事件
 
 `POST /midi/events`
 
@@ -593,12 +823,12 @@ GET /api/v1/cells?bankIndex=0&stepIndex=3
 调用方可以一次发送成对的 `note_on`/`note_off`，但服务不会自动生成 `note_off`
 事件，也不会在批次结束后停止音符。
 
-## 8. 批量 Action 接口（兼容协议）
+## 9. 批量 Action 接口（兼容协议）
 
 批量 action 沿用现有的 `actions` 数组和 action 名称，适合前端在一次交互中同时执行
 多个操作和状态查询。本草案补充统一的 `results` 字段，并保留顶层 `status` 对象。
 
-### 8.1 请求
+### 9.1 请求
 
 `POST /actions`
 
@@ -639,7 +869,7 @@ GET /api/v1/cells?bankIndex=0&stepIndex=3
 }
 ```
 
-### 8.2 Action 表
+### 9.2 Action 表
 
 | `name` | `params` | 功能 |
 | --- | --- | --- |
@@ -666,7 +896,7 @@ GET /api/v1/cells?bankIndex=0&stepIndex=3
 }
 ```
 
-### 8.3 响应
+### 9.3 响应
 
 ```json
 {
@@ -717,7 +947,7 @@ HTTP 状态码，并在 `results` 末尾包含失败项：
 }
 ```
 
-## 9. 请求示例
+## 10. 请求示例
 
 启动引擎并开始播放：
 
@@ -743,6 +973,31 @@ curl 'http://localhost:8080/api/v1/status?keys=engine.started,transport.playing'
 curl -X PATCH http://localhost:8080/api/v1/tracks/0 \
   -H 'Content-Type: application/json' \
   -d '{"label":"Bass","enabled":true,"gainDb":-6}'
+```
+
+查询调音台并控制通道：
+
+```bash
+curl http://localhost:8080/api/v1/mixer
+
+curl -X POST http://localhost:8080/api/v1/mixer/channels \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"track-0"}'
+
+curl -X PATCH http://localhost:8080/api/v1/mixer/channels/track-0 \
+  -H 'Content-Type: application/json' \
+  -d '{"enabled":true,"mute":false,"solo":false,"gainDb":-6}'
+```
+
+轮询通道电平并重置峰值：
+
+```bash
+curl http://localhost:8080/api/v1/mixer/channels/track-0/levels
+
+curl -X POST \
+  http://localhost:8080/api/v1/mixer/channels/track-0/levels/reset-max \
+  -H 'Content-Type: application/json' \
+  -d '{}'
 ```
 
 设置 cell 的 MIDI note：
@@ -776,7 +1031,7 @@ curl -X POST http://localhost:8080/api/v1/midi/events \
   }'
 ```
 
-## 10. 后续扩展
+## 11. 后续扩展
 
 以下能力已有底层抽象，但当前实现尚未完整提供，建议作为后续 API 版本补充：
 
@@ -784,4 +1039,5 @@ curl -X POST http://localhost:8080/api/v1/midi/events \
 - 为 track 绑定、替换或卸载乐器。
 - cell 的 CC 和事件时间读写。
 - 工程文件、配置和会话的导入导出。
-- 基于 WebSocket 或 Server-Sent Events 的状态推送，避免前端频繁轮询 `/status`。
+- 基于 WebSocket 或 Server-Sent Events 的状态及 Mixer 电平推送，避免前端频繁轮询
+  `/status` 和 `/mixer`。
