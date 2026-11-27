@@ -56,6 +56,7 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 	cfg.Parts = append(cfg.Parts, new(restful.ServerLoader))
 	cfg.Parts = append(cfg.Parts, new(lib.DefaultActionController))
 
+	cfg.Parts = append(cfg.Parts, lib.NewMixer())
 	cfg.Parts = append(cfg.Parts, lib.NewClock())
 	cfg.Parts = append(cfg.Parts, lib.NewTransport())
 	cfg.Parts = append(cfg.Parts, lib.NewInstrumentRegistry())

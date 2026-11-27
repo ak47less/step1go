@@ -1,21 +1,45 @@
 package lib
 
-import "github.com/ak47less/step1go/lite2/webaudioapi"
+import (
+	"io"
+
+	"github.com/ak47less/step1go/lite2/webaudioapi"
+)
+
+type MixerChannelName string
+
+const (
+	MixerChannelNameMaster = "master"
+)
 
 type Mixer interface {
 	Update(ctx *ApplicationContext)
 
 	CountChannels() int
 
-	GetChannel(index int) (MixerChannel, error)
+	GetChannel(name MixerChannelName) (MixerChannel, error)
 
-	OpenChannel(index int) (MixerChannel, error)
+	OpenChannel(name MixerChannelName) (MixerChannel, error)
+
+	CloseChannel(chl MixerChannel) error
 
 	GetMasterChannel() MixerChannel
 }
 
 type MixerChannel interface {
+	io.Closer
+
+	// getters
+
 	GetInfo(dst *MixerChannelInfo) *MixerChannelInfo
+
+	GetInput() webaudioapi.AudioNode
+
+	GetOutput() webaudioapi.AudioNode
+
+	// setters
+
+	SetIndex(index int)
 
 	SetGain(gain GainDB)
 
@@ -24,14 +48,10 @@ type MixerChannel interface {
 	SetMute(mute bool)
 
 	Enable(en bool)
-
-	GetInput() webaudioapi.AudioNode
-
-	GetOutput() webaudioapi.AudioNode
 }
 
 type MixerChannelInfo struct {
-	Name string
+	Name MixerChannelName
 
 	Label string
 
@@ -42,6 +62,8 @@ type MixerChannelInfo struct {
 	Mute bool
 
 	Gain GainDB
+
+	Index int
 }
 
 type MixerChannelHolder interface {
