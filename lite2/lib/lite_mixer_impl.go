@@ -287,11 +287,11 @@ type innerMixerChannel struct {
 	analyser webaudioapi.AnalyserNode
 	closed   bool
 
-	levelReady bool
-	levelHF    LevelDB
-	levelLF    LevelDB
-	levelMax   LevelDB
-	levelBins  []float32
+	levelReady   bool
+	levelHF      LevelDB
+	levelLF      LevelDB
+	levelMax     LevelDB
+	levelSamples []float32
 }
 
 // SetLabel implements [MixerChannel].
@@ -626,33 +626,35 @@ func (inst *innerMixerChannel) innerReadLevelLocked() LevelDB {
 		return innerMixerLevelSilence
 	}
 
-	count := inst.analyser.GetFrequencyBinCount()
+	count := inst.analyser.GetFFTSize()
 	if count <= 0 {
 		return innerMixerLevelSilence
 	}
-	if cap(inst.levelBins) < count {
-		inst.levelBins = make([]float32, count)
+	if cap(inst.levelSamples) < count {
+		inst.levelSamples = make([]float32, count)
 	} else {
-		inst.levelBins = inst.levelBins[:count]
+		inst.levelSamples = inst.levelSamples[:count]
 	}
 
-	inst.analyser.GetFloatFrequencyData(inst.levelBins)
-	found := false
-	level := math.Inf(-1)
-	for _, value := range inst.levelBins {
-		v := float64(value)
-		if math.IsNaN(v) || math.IsInf(v, 0) {
+	inst.analyser.GetFloatTimeDomainData(inst.levelSamples)
+	peak := float64(0)
+	for _, value := range inst.levelSamples {
+		sample := math.Abs(float64(value))
+		if math.IsNaN(sample) || math.IsInf(sample, 0) {
 			continue
 		}
-		if !found || v > level {
-			found = true
-			level = v
+		if sample > peak {
+			peak = sample
 		}
 	}
-	if !found {
+	if peak <= 0 {
 		return innerMixerLevelSilence
 	}
-	return LevelDB(level)
+	level := LevelDB(20 * math.Log10(peak))
+	if level < innerMixerLevelSilence {
+		return innerMixerLevelSilence
+	}
+	return level
 }
 
 func (inst *innerMixerChannel) innerResetLevelLocked() {
@@ -660,7 +662,7 @@ func (inst *innerMixerChannel) innerResetLevelLocked() {
 	inst.levelHF = innerMixerLevelSilence
 	inst.levelLF = innerMixerLevelSilence
 	inst.levelMax = innerMixerLevelSilence
-	inst.levelBins = inst.levelBins[:0]
+	inst.levelSamples = inst.levelSamples[:0]
 }
 
 func (inst *innerMixer) innerRefreshGainsLocked() {

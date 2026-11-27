@@ -1,8 +1,10 @@
 package malgo
 
 import (
+	"math"
 	"testing"
 
+	"github.com/ak47less/step1go/lite2/lib"
 	"github.com/ak47less/step1go/lite2/webaudioapi"
 )
 
@@ -92,6 +94,56 @@ func TestMalgoConstantSourceWaveShaperGraph(t *testing.T) {
 	for frame := 0; frame < 8; frame++ {
 		requireFloat32Near(t, output[frame*2], 0.125)
 		requireFloat32Near(t, output[frame*2+1], 0.125)
+	}
+}
+
+func TestMalgoAnalyserCapturesTimeDomainSignal(t *testing.T) {
+	ctx := newRunningTestContext(t)
+	source := ctx.CreateConstantSource()
+	analyser := ctx.CreateAnalyser()
+
+	analyser.SetFFTSize(32)
+	source.GetOffset().SetValue(0.5)
+	source.Connect(analyser)
+	analyser.Connect(ctx.GetDestination())
+	source.Start(0)
+
+	renderTestFrames(t, ctx, 64)
+	samples := make([]float32, analyser.GetFFTSize())
+	analyser.GetFloatTimeDomainData(samples)
+	for index, sample := range samples {
+		if sample != 0.5 {
+			t.Fatalf("time-domain sample %d = %f, want 0.5", index, sample)
+		}
+	}
+}
+
+func TestMalgoAnalyserFeedsMixerLevels(t *testing.T) {
+	audio := newRunningTestContext(t)
+	application := new(lib.ApplicationContext)
+	application.EngineContext = &lib.EngineContext{
+		AC:           application,
+		AudioContext: audio,
+	}
+
+	mixer := lib.NewMixer()
+	mixer.Update(application)
+	channel, err := mixer.OpenChannel("level-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if channel.GetInput() == nil {
+		t.Fatal("mixer channel input is nil")
+	}
+
+	source := audio.CreateConstantSource()
+	source.GetOffset().SetValue(0.5)
+	source.Connect(channel.GetInput())
+	source.Start(0)
+	renderTestFrames(t, audio, 64)
+
+	if got := channel.GetLevelHF(); math.Abs(float64(got)-(-6.0206)) > 0.001 {
+		t.Fatalf("mixer HF level = %f dB, want -6.0206 dB", got)
 	}
 }
 

@@ -242,6 +242,10 @@ func (inst *innerMockAnalyserNode) SetSmoothingTimeConstant(value float64) {
 	inst.mu.Unlock()
 }
 
+func (inst *innerMockAnalyserNode) GetFloatTimeDomainData(destination []float32) {
+	clear(destination)
+}
+
 func (inst *innerMockAnalyserNode) GetFloatFrequencyData(destination []float32) {
 	minDB := float32(inst.GetMinDecibels())
 	for i := range destination {

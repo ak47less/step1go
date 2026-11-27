@@ -175,6 +175,7 @@ type AnalyserNode interface {
 	SetMaxDecibels(value float64)
 	GetSmoothingTimeConstant() float64
 	SetSmoothingTimeConstant(value float64)
+	GetFloatTimeDomainData(destination []float32)
 	GetFloatFrequencyData(destination []float32)
 	GetByteFrequencyData(destination []uint8)
 }

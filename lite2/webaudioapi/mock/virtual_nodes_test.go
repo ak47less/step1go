@@ -64,6 +64,13 @@ func TestMockAdditionalNodeDefaults(t *testing.T) {
 	requireMockFloatNear(t, analyser.GetMinDecibels(), mockDefaultAnalyserMinDecibels)
 	requireMockFloatNear(t, analyser.GetMaxDecibels(), mockDefaultAnalyserMaxDecibels)
 	requireMockFloatNear(t, analyser.GetSmoothingTimeConstant(), mockDefaultAnalyserSmoothing)
+	timeData := []float32{1, 1, 1, 1}
+	analyser.GetFloatTimeDomainData(timeData)
+	for index, sample := range timeData {
+		if sample != 0 {
+			t.Fatalf("silent mock time-domain sample %d = %f, want 0", index, sample)
+		}
+	}
 
 	panner := ctx.CreatePanner()
 	if got := panner.GetPanningModel(); got != webaudioapi.PanningModelTypeEqualPower {

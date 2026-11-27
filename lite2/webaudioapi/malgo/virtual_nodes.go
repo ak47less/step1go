@@ -366,6 +366,8 @@ type malgoAnalyserNode struct {
 	minDB     float64
 	maxDB     float64
 	smoothing float64
+	samples   []float32
+	writePos  int
 }
 
 func (inst *malgoAnalyserNode) GetFFTSize() int {
@@ -380,6 +382,8 @@ func (inst *malgoAnalyserNode) SetFFTSize(size int) {
 	}
 	inst.mu.Lock()
 	inst.fftSize = size
+	inst.samples = nil
+	inst.writePos = 0
 	inst.mu.Unlock()
 }
 
@@ -430,6 +434,27 @@ func (inst *malgoAnalyserNode) SetSmoothingTimeConstant(value float64) {
 	inst.mu.Unlock()
 }
 
+func (inst *malgoAnalyserNode) GetFloatTimeDomainData(destination []float32) {
+	clear(destination)
+
+	inst.mu.RLock()
+	defer inst.mu.RUnlock()
+	if len(inst.samples) == 0 || len(destination) == 0 {
+		return
+	}
+
+	count := min(len(destination), len(inst.samples))
+	dstStart := len(destination) - count
+	srcStart := inst.writePos - count
+	for index := 0; index < count; index++ {
+		src := srcStart + index
+		if src < 0 {
+			src += len(inst.samples)
+		}
+		destination[dstStart+index] = inst.samples[src]
+	}
+}
+
 func (inst *malgoAnalyserNode) GetFloatFrequencyData(destination []float32) {
 	minimum := float32(inst.GetMinDecibels())
 	for i := range destination {
@@ -452,7 +477,51 @@ func (inst *malgoAnalyserNode) renderSignal(
 	if channels == 0 {
 		channels = 1
 	}
-	return mixSignals(inputs, frameCount, channels)
+	output := mixSignals(inputs, frameCount, channels)
+	inst.innerCaptureSamples(output)
+	return output
+}
+
+func (inst *malgoAnalyserNode) innerCaptureSamples(signal [][]webaudioapi.SampleValue) {
+	if len(signal) == 0 {
+		return
+	}
+
+	inst.mu.Lock()
+	defer inst.mu.Unlock()
+	if inst.fftSize <= 0 {
+		return
+	}
+	if len(inst.samples) != inst.fftSize {
+		inst.samples = make([]float32, inst.fftSize)
+		inst.writePos = 0
+	}
+
+	frameCount := 0
+	for _, channel := range signal {
+		if len(channel) > frameCount {
+			frameCount = len(channel)
+		}
+	}
+	for frame := 0; frame < frameCount; frame++ {
+		sum := float64(0)
+		count := 0
+		for _, channel := range signal {
+			if frame < len(channel) {
+				sum += float64(channel[frame])
+				count++
+			}
+		}
+		value := float32(0)
+		if count > 0 {
+			value = float32(sum / float64(count))
+		}
+		inst.samples[inst.writePos] = value
+		inst.writePos++
+		if inst.writePos >= len(inst.samples) {
+			inst.writePos = 0
+		}
+	}
 }
 
 type malgoPannerNode struct {
