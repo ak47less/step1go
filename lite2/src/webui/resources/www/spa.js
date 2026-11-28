@@ -46,12 +46,17 @@
         banks: [],
         steps: [],
         tracks: [],
+        instruments: [],
         cells: [],
         mixer: null,
         mixerSignature: "",
         selectedBank: 0,
         selectedTrack: 0,
         selectedCell: null,
+        selectedInstrument: null,
+        instrumentError: "",
+        instrumentLoading: false,
+        instrumentSaving: false,
         cellSaving: false,
         mixerBusy: false,
         busy: false,
@@ -69,6 +74,7 @@
       let mixerLastErrorAt = 0;
       let transportPollInFlight = false;
       let transportLastErrorAt = 0;
+      let instrumentLoadSequence = 0;
 
       const $ = (selector, root = document) => root.querySelector(selector);
       const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -98,6 +104,11 @@
         trackSubheading: $("#track-subheading"),
         trackForm: $("#track-form"),
         saveTrack: $("#save-track"),
+        trackInstrumentForm: $("#track-instrument-form"),
+        trackInstrumentCurrent: $("#track-instrument-current"),
+        trackInstrumentMeta: $("#track-instrument-meta"),
+        trackInstrumentSelect: $("#track-instrument-select"),
+        saveTrackInstrument: $("#save-track-instrument"),
         bankForm: $("#bank-form"),
         bankLabel: $("#bank-label"),
         bankDescription: $("#bank-description"),
@@ -444,6 +455,7 @@
           ["banksResponse", api("/banks")],
           ["stepsResponse", api("/steps")],
           ["tracksResponse", api("/tracks")],
+          ["instrumentsResponse", api("/instruments")],
           ["mixer", api("/mixer")]
         ];
         const settled = await Promise.allSettled(requests.map(([, promise]) => promise));
@@ -475,6 +487,14 @@
             }
             return;
           }
+          if (name === "instrumentsResponse") {
+            if (result.status === "fulfilled") {
+              state.instruments = Array.isArray(result.value?.items) ? result.value.items : [];
+            } else {
+              failures.push(`instruments: ${describeError(result.reason)}`);
+            }
+            return;
+          }
           settle(name, result, failures);
         });
 
@@ -487,7 +507,15 @@
           if (!exists) state.selectedTrack = state.tracks[0].index;
         }
 
-        await loadCells(failures);
+        const auxiliary = [loadCells(failures)];
+        if (state.tracks.length > 0) {
+          auxiliary.push(loadTrackInstrument(state.selectedTrack));
+        }
+        const auxiliaryResults = await Promise.all(auxiliary);
+        const instrumentError = auxiliaryResults[1];
+        if (instrumentError) {
+          failures.push(`instrument: ${instrumentError}`);
+        }
         renderAll();
 
         if (failures.length > 0) {
@@ -520,6 +548,40 @@
         }
       }
 
+      async function loadTrackInstrument(index) {
+        const sequence = ++instrumentLoadSequence;
+        state.instrumentLoading = true;
+        state.instrumentError = "";
+        state.selectedInstrument = null;
+        if (state.selectedTrack === index) {
+          renderTrackInstrumentEditor();
+        }
+
+        try {
+          const instrument = await api(
+            `/tracks/${encodeURIComponent(index)}/instrument`
+          );
+          if (sequence !== instrumentLoadSequence || state.selectedTrack !== index) {
+            return "";
+          }
+          state.selectedInstrument = instrument;
+          return "";
+        } catch (error) {
+          if (sequence !== instrumentLoadSequence || state.selectedTrack !== index) {
+            return "";
+          }
+          state.instrumentError = describeError(error);
+          return state.instrumentError;
+        } finally {
+          if (sequence === instrumentLoadSequence) {
+            state.instrumentLoading = false;
+            if (state.selectedTrack === index) {
+              renderTrackInstrumentEditor();
+            }
+          }
+        }
+      }
+
       function renderAll() {
         renderEngine();
         renderTransport();
@@ -529,6 +591,7 @@
         renderBanks();
         renderSequence();
         renderTrackEditor();
+        renderTrackInstrumentEditor();
         renderBankEditor();
         renderCellReadout();
       }
@@ -953,6 +1016,75 @@
         $('[name="mute"]', els.trackForm).checked = Boolean(track.mute);
       }
 
+      function sameInstrument(left, right) {
+        return Boolean(left && right &&
+          left.name === right.name &&
+          left.preset === right.preset);
+      }
+
+      function selectedInstrumentOption() {
+        const raw = els.trackInstrumentSelect.value;
+        if (raw === "") return null;
+        const index = Number(raw);
+        return Number.isInteger(index) ? state.instruments[index] || null : null;
+      }
+
+      function updateTrackInstrumentActionState() {
+        const track = selectedTrack();
+        const disabled = !track ||
+          state.instrumentLoading ||
+          state.instrumentSaving ||
+          state.busy ||
+          state.instruments.length === 0;
+        const selected = selectedInstrumentOption();
+        els.trackInstrumentSelect.disabled = disabled;
+        els.saveTrackInstrument.disabled = disabled ||
+          !selected ||
+          sameInstrument(selected, state.selectedInstrument);
+      }
+
+      function renderTrackInstrumentEditor() {
+        const track = selectedTrack();
+        if (!track) {
+          els.trackInstrumentCurrent.textContent = "未选择轨道";
+          els.trackInstrumentMeta.textContent = "选择左侧轨道后加载可用乐器。";
+          els.trackInstrumentSelect.innerHTML = '<option value="">未选择轨道</option>';
+          updateTrackInstrumentActionState();
+          return;
+        }
+
+        const current = state.selectedInstrument;
+        if (state.instrumentLoading) {
+          els.trackInstrumentCurrent.textContent = "正在读取乐器…";
+          els.trackInstrumentMeta.textContent = `Track ${track.index} · ${state.instruments.length} 个可用选项`;
+        } else if (current) {
+          els.trackInstrumentCurrent.textContent = current.label || current.name || "未知乐器";
+          els.trackInstrumentMeta.textContent = state.instrumentError ||
+            `NAME ${current.name || "—"} · PRESET ${current.preset || "—"} · ${state.instruments.length} 个可用选项`;
+        } else if (state.instrumentError) {
+          els.trackInstrumentCurrent.textContent = "乐器状态读取失败";
+          els.trackInstrumentMeta.textContent = state.instrumentError;
+        } else {
+          els.trackInstrumentCurrent.textContent = "尚未选择乐器";
+          els.trackInstrumentMeta.textContent = `${state.instruments.length} 个可用选项`;
+        }
+
+        if (state.instruments.length === 0) {
+          els.trackInstrumentSelect.innerHTML = '<option value="">暂无可用乐器</option>';
+        } else {
+          els.trackInstrumentSelect.innerHTML = state.instruments.map((instrument, index) => {
+            const label = instrument.label || instrument.name || `Instrument ${index}`;
+            return `<option value="${index}">${escapeHTML(label)}</option>`;
+          }).join("");
+          const currentIndex = current
+            ? state.instruments.findIndex((instrument) => sameInstrument(instrument, current))
+            : -1;
+          els.trackInstrumentSelect.value = String(currentIndex >= 0 ? currentIndex : 0);
+        }
+
+        updateTrackInstrumentActionState();
+      }
+
       function renderBankEditor() {
         const bank = selectedBank();
         if (!bank) {
@@ -1181,6 +1313,7 @@
         });
         $("button[type='submit']", els.seekForm).disabled = busy;
         updateCellEditorState();
+        renderTrackInstrumentEditor();
       }
 
       async function runCommand(name) {
@@ -1255,10 +1388,22 @@
         if (failures.length) showError(failures.join("；"));
       }
 
-      function selectTrack(index) {
+      async function selectTrack(index) {
+        if (index === state.selectedTrack) {
+          renderTrackEditor();
+          renderTrackInstrumentEditor();
+          return;
+        }
         state.selectedTrack = index;
+        state.selectedInstrument = null;
+        state.instrumentError = "";
         renderSequence();
         renderTrackEditor();
+        const error = await loadTrackInstrument(index);
+        if (error) {
+          showError(`轨道乐器读取失败：${error}`);
+          toast(`轨道乐器读取失败：${error}`, "error");
+        }
       }
 
       function selectCell(name) {
@@ -1379,6 +1524,49 @@
         }
       }
 
+      async function saveTrackInstrument(event) {
+        event.preventDefault();
+        const track = selectedTrack();
+        const selected = selectedInstrumentOption();
+        if (!track || !selected || state.instrumentSaving ||
+          state.instrumentLoading || state.busy) {
+          return;
+        }
+        if (sameInstrument(selected, state.selectedInstrument)) return;
+
+        const trackIndex = track.index;
+        state.instrumentSaving = true;
+        state.instrumentError = "";
+        renderTrackInstrumentEditor();
+        try {
+          const updated = await api(
+            `/tracks/${encodeURIComponent(trackIndex)}/instrument`,
+            {
+              method: "PUT",
+              body: {
+                name: selected.name,
+                preset: selected.preset
+              }
+            }
+          );
+          if (state.selectedTrack === trackIndex) {
+            state.selectedInstrument = updated;
+          }
+          toast(`${track.label || track.name || `Track ${trackIndex}`} 已切换为 ${updated.label || updated.name}`);
+          clearError();
+        } catch (error) {
+          const message = describeError(error);
+          if (state.selectedTrack === trackIndex) {
+            state.instrumentError = message;
+          }
+          showError(`轨道乐器切换失败：${message}`);
+          toast(`轨道乐器切换失败：${message}`, "error");
+        } finally {
+          state.instrumentSaving = false;
+          renderTrackInstrumentEditor();
+        }
+      }
+
       async function saveBank(event) {
         event.preventDefault();
         const bank = selectedBank();
@@ -1496,6 +1684,8 @@
         els.dismissError.addEventListener("click", clearError);
         els.seekForm.addEventListener("submit", seek);
         els.trackForm.addEventListener("submit", saveTrack);
+        els.trackInstrumentForm.addEventListener("submit", saveTrackInstrument);
+        els.trackInstrumentSelect.addEventListener("change", updateTrackInstrumentActionState);
         els.cellForm.addEventListener("submit", saveCellNote);
         els.clearCellNote.addEventListener("click", clearCellNote);
         els.bankForm.addEventListener("submit", saveBank);

@@ -1677,6 +1677,28 @@
       font-weight: 600;
     }
 
+    .instrument-form {
+      padding-top: 15px;
+      border-top: 1px solid var(--line);
+    }
+
+    .instrument-readout {
+      border-style: solid;
+      background:
+        linear-gradient(135deg, rgba(201, 255, 98, 0.06), transparent 65%),
+        rgba(13, 16, 14, 0.58);
+    }
+
+    .instrument-readout strong {
+      color: var(--accent);
+    }
+
+    .instrument-form select {
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
     .cell-note-fields {
       padding: 2px 0;
     }

@@ -391,6 +391,51 @@ func TestSPAIncludesCellNoteEditor(t *testing.T) {
 	}
 }
 
+func TestSPAIncludesTrackInstrumentSelector(t *testing.T) {
+	web, _ := newTestWebServer(t)
+	handler := web.handler()
+
+	html := requireSPAAsset(t, handler, "/")
+	htmlMarkers := []string{
+		`id="track-instrument-form"`,
+		`id="track-instrument-current"`,
+		`id="track-instrument-meta"`,
+		`id="track-instrument-select"`,
+		`id="save-track-instrument"`,
+	}
+	for _, marker := range htmlMarkers {
+		if !strings.Contains(html, marker) {
+			t.Fatalf("SPA HTML does not contain track instrument marker %q", marker)
+		}
+	}
+
+	script := requireSPAAsset(t, handler, "/spa.js")
+	scriptMarkers := []string{
+		`api("/instruments")`,
+		"function loadTrackInstrument(index)",
+		"function saveTrackInstrument(event)",
+		"`/tracks/${encodeURIComponent(index)}/instrument`",
+		"method: \"PUT\"",
+		"name: selected.name",
+		"preset: selected.preset",
+	}
+	for _, marker := range scriptMarkers {
+		if !strings.Contains(script, marker) {
+			t.Fatalf("SPA script does not contain track instrument marker %q", marker)
+		}
+	}
+
+	stylesheet := requireSPAAsset(t, handler, "/spa.css")
+	for _, marker := range []string{
+		".instrument-form",
+		".instrument-readout",
+	} {
+		if !strings.Contains(stylesheet, marker) {
+			t.Fatalf("SPA stylesheet does not contain track instrument marker %q", marker)
+		}
+	}
+}
+
 func TestSPAIncludesMidiKeyboard(t *testing.T) {
 	web, _ := newTestWebServer(t)
 	handler := web.handler()

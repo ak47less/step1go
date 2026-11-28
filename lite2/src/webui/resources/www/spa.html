@@ -293,6 +293,27 @@
               </div>
             </form>
 
+            <form class="form-section instrument-form" id="track-instrument-form">
+              <div class="form-section-title">
+                <h3>轨道乐器</h3>
+                <span>PUT /tracks/{index}/instrument</span>
+              </div>
+              <div class="cell-readout instrument-readout" id="track-instrument-readout" aria-live="polite">
+                <strong id="track-instrument-current">正在读取乐器…</strong>
+                <p id="track-instrument-meta">请选择轨道后加载可用乐器。</p>
+              </div>
+              <div class="field">
+                <label for="track-instrument-select">乐器预设</label>
+                <select id="track-instrument-select" disabled>
+                  <option>正在读取乐器目录…</option>
+                </select>
+              </div>
+              <div class="form-actions">
+                <button class="button button-small button-primary" id="save-track-instrument"
+                  type="submit" disabled>应用乐器</button>
+              </div>
+            </form>
+
             <form class="form-section" id="cell-form">
               <div class="form-section-title">
                 <h3>Cell Note</h3>
