@@ -144,7 +144,7 @@ type innerController struct {
 func (inst *innerController) SelectInstrumentForTrack(track_name TrackName, sel *InstrumentSelector) error {
 
 	if inst == nil {
-		return nil
+		return fmt.Errorf("controller is nil")
 	}
 
 	if sel == nil {
@@ -160,11 +160,24 @@ func (inst *innerController) SelectInstrumentForTrack(track_name TrackName, sel 
 		return fmt.Errorf("var 'track' is nil")
 	}
 
-	ih := &tr.InstrumentHolder
-	ih.Unload()
-	ih.Selector = *sel
+	current := &tr.InstrumentHolder
+	candidate := InstrumentHolder{
+		Selector: *sel,
+		Context:  current.Context,
+		Loader:   current.Loader,
+		Channel:  current.Channel,
+	}
+	if err := candidate.Load(); err != nil {
+		return err
+	}
 
-	return ih.Load()
+	if err := current.Unload(); err != nil {
+		_ = candidate.Unload()
+		return err
+	}
+
+	*current = candidate
+	return nil
 }
 
 // Pause implements [Controller].

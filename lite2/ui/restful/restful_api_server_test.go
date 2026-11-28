@@ -15,10 +15,13 @@ import (
 )
 
 type fakeController struct {
-	calls    []string
-	seekTo   *lib.RelativePosition
-	playErr  error
-	startErr error
+	calls              []string
+	seekTo             *lib.RelativePosition
+	instrumentTrack    lib.TrackName
+	instrumentSelector lib.InstrumentSelector
+	playErr            error
+	startErr           error
+	instrumentErr      error
 }
 
 func (inst *fakeController) StartEngine() error {
@@ -65,6 +68,61 @@ func (inst *fakeController) Seek(position *lib.RelativePosition) error {
 	inst.calls = append(inst.calls, "seek")
 	inst.seekTo = position.Clone()
 	return nil
+}
+
+func (inst *fakeController) SelectInstrumentForTrack(
+	trackName lib.TrackName,
+	selector *lib.InstrumentSelector,
+) error {
+	inst.calls = append(inst.calls, "select_instrument")
+	inst.instrumentTrack = trackName
+	if selector != nil {
+		inst.instrumentSelector = *selector
+	}
+	return inst.instrumentErr
+}
+
+type fakeView struct {
+	tracks      lib.TrackSlice
+	instruments []*lib.InstrumentSelector
+}
+
+func (inst *fakeView) IsEngineRunning() bool {
+	return false
+}
+
+func (inst *fakeView) GetTrackByName(name lib.TrackName) (*lib.Track, error) {
+	for _, track := range inst.tracks {
+		if track != nil && track.Name == name {
+			return track, nil
+		}
+	}
+	return nil, errors.New("track not found")
+}
+
+func (inst *fakeView) GetTrackByIndex(index lib.TrackIndex) (*lib.Track, error) {
+	if int(index) >= len(inst.tracks) || inst.tracks[index] == nil {
+		return nil, errors.New("track not found")
+	}
+	return inst.tracks[index], nil
+}
+
+func (inst *fakeView) ListTracks() []*lib.Track {
+	return inst.tracks
+}
+
+func (inst *fakeView) ListInstruments() []*lib.InstrumentSelector {
+	return inst.instruments
+}
+
+func testInstrumentCatalog() []*lib.InstrumentSelector {
+	return []*lib.InstrumentSelector{
+		{Name: "the8bits", Label: "the8bits(noise)", Preset: "noise"},
+		{Name: "the8bits", Label: "the8bits(sawtooth)", Preset: "sawtooth"},
+		{Name: "the8bits", Label: "the8bits(sine)", Preset: "sine"},
+		{Name: "the8bits", Label: "the8bits(square)", Preset: "square"},
+		{Name: "the8bits", Label: "the8bits(triangle)", Preset: "triangle"},
+	}
 }
 
 type fakeTransport struct {
@@ -160,6 +218,15 @@ func newTestWebServer(t *testing.T) (*innerWebServer, *fakeController) {
 			t.Fatalf("open mixer channel for %q: %v", track.Name, err)
 		}
 		track.MixerChannel = channel
+	}
+
+	catalog := testInstrumentCatalog()
+	context.View = &fakeView{
+		tracks:      cube.Tracks,
+		instruments: catalog,
+	}
+	for _, track := range cube.Tracks {
+		track.InstrumentHolder.Selector = *catalog[len(catalog)-1]
 	}
 
 	controller := new(fakeController)
@@ -529,6 +596,154 @@ func TestCubeResourcesAndPatch(t *testing.T) {
 	response = performRequest(handler, http.MethodGet, "/api/v1/cells/b1_s0_t1", "")
 	if response.Code != http.StatusOK {
 		t.Fatalf("cell code = %d", response.Code)
+	}
+}
+
+func TestInstrumentSelection(t *testing.T) {
+	web, controller := newTestWebServer(t)
+	handler := web.handler()
+
+	response := performRequest(handler, http.MethodGet, "/api/v1/instruments", "")
+	if response.Code != http.StatusOK {
+		t.Fatalf("instrument list code = %d, body = %s", response.Code, response.Body.String())
+	}
+	var instruments instrumentListResource
+	if err := json.Unmarshal(response.Body.Bytes(), &instruments); err != nil {
+		t.Fatalf("decode instruments: %v", err)
+	}
+	if len(instruments.Items) != 5 {
+		t.Fatalf("instrument count = %d, want 5", len(instruments.Items))
+	}
+	for index := 1; index < len(instruments.Items); index++ {
+		if instruments.Items[index-1].Label > instruments.Items[index].Label {
+			t.Fatalf("instruments are not sorted by label: %+v", instruments.Items)
+		}
+	}
+
+	response = performRequest(handler, http.MethodGet, "/api/v1/tracks/0/instrument", "")
+	if response.Code != http.StatusOK {
+		t.Fatalf("track instrument code = %d, body = %s", response.Code, response.Body.String())
+	}
+	var initial instrumentResource
+	if err := json.Unmarshal(response.Body.Bytes(), &initial); err != nil {
+		t.Fatalf("decode track instrument: %v", err)
+	}
+	if initial.Name != "the8bits" || initial.Preset != "triangle" {
+		t.Fatalf("initial instrument = %+v", initial)
+	}
+
+	response = performRequest(handler, http.MethodPut, "/api/v1/tracks/0/instrument",
+		`{"name":"the8bits","preset":"sine"}`)
+	if response.Code != http.StatusOK {
+		t.Fatalf("select instrument code = %d, body = %s", response.Code, response.Body.String())
+	}
+	var selected instrumentResource
+	if err := json.Unmarshal(response.Body.Bytes(), &selected); err != nil {
+		t.Fatalf("decode selected instrument: %v", err)
+	}
+	if selected.Name != "the8bits" || selected.Preset != "sine" ||
+		selected.Label != "the8bits(sine)" {
+		t.Fatalf("selected instrument = %+v", selected)
+	}
+	if controller.instrumentTrack != "track_0" ||
+		controller.instrumentSelector.Name != "the8bits" ||
+		controller.instrumentSelector.Preset != "sine" {
+		t.Fatalf("controller selection = track %q, instrument %+v",
+			controller.instrumentTrack, controller.instrumentSelector)
+	}
+
+	tests := []struct {
+		name   string
+		method string
+		target string
+		body   string
+		status int
+		code   string
+	}{
+		{
+			name:   "missing name",
+			method: http.MethodPut,
+			target: "/api/v1/tracks/0/instrument",
+			body:   `{"preset":"triangle"}`,
+			status: http.StatusBadRequest,
+			code:   "INVALID_PARAMETER",
+		},
+		{
+			name:   "missing preset",
+			method: http.MethodPut,
+			target: "/api/v1/tracks/0/instrument",
+			body:   `{"name":"the8bits"}`,
+			status: http.StatusBadRequest,
+			code:   "INVALID_PARAMETER",
+		},
+		{
+			name:   "unknown field",
+			method: http.MethodPut,
+			target: "/api/v1/tracks/0/instrument",
+			body:   `{"name":"the8bits","preset":"sine","label":"custom"}`,
+			status: http.StatusBadRequest,
+			code:   "INVALID_PARAMETER",
+		},
+		{
+			name:   "unknown instrument",
+			method: http.MethodPut,
+			target: "/api/v1/tracks/0/instrument",
+			body:   `{"name":"unknown","preset":"triangle"}`,
+			status: http.StatusUnprocessableEntity,
+			code:   "INSTRUMENT_NOT_FOUND",
+		},
+		{
+			name:   "get track not found",
+			method: http.MethodGet,
+			target: "/api/v1/tracks/99/instrument",
+			status: http.StatusNotFound,
+			code:   "NOT_FOUND",
+		},
+		{
+			name:   "select track not found",
+			method: http.MethodPut,
+			target: "/api/v1/tracks/99/instrument",
+			body:   `{"name":"the8bits","preset":"triangle"}`,
+			status: http.StatusNotFound,
+			code:   "NOT_FOUND",
+		},
+		{
+			name:   "invalid track index",
+			method: http.MethodGet,
+			target: "/api/v1/tracks/not-a-number/instrument",
+			status: http.StatusBadRequest,
+			code:   "INVALID_PATH_PARAMETER",
+		},
+		{
+			name:   "method not allowed",
+			method: http.MethodPost,
+			target: "/api/v1/tracks/0/instrument",
+			body:   `{}`,
+			status: http.StatusMethodNotAllowed,
+			code:   "METHOD_NOT_ALLOWED",
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			response := performRequest(handler, test.method, test.target, test.body)
+			if response.Code != test.status {
+				t.Fatalf("code = %d, want %d, body = %s",
+					response.Code, test.status, response.Body.String())
+			}
+			if code := decodeErrorCode(t, response); code != test.code {
+				t.Fatalf("error code = %q, want %q", code, test.code)
+			}
+		})
+	}
+
+	controller.instrumentErr = errors.New("cannot create audio nodes")
+	response = performRequest(handler, http.MethodPut, "/api/v1/tracks/0/instrument",
+		`{"name":"the8bits","preset":"square"}`)
+	if response.Code != http.StatusServiceUnavailable {
+		t.Fatalf("load failure code = %d, body = %s", response.Code, response.Body.String())
+	}
+	if code := decodeErrorCode(t, response); code != "INSTRUMENT_LOAD_FAILED" {
+		t.Fatalf("load failure code = %q", code)
 	}
 }
 

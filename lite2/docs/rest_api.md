@@ -7,7 +7,8 @@
 > 实现状态：`ui/restful` 已按本文提供基于标准库 `net/http` 的 HTTP 服务，服务器
 > 由 `WebServerConfig` 控制启用、主机和端口。引擎与走带命令最终由
 > `Controller` 的后端实现执行；第 7 节的 Mixer 路由由 `ui/restful` 中的
-> Mixer 适配器处理。第 6.5 节定义了轨道乐器选择接口契约，对应 REST 路由尚待实现。
+> Mixer 适配器处理。第 6.5 节的轨道乐器选择接口由 `View` 和 `Controller`
+> 提供目录查询与运行时替换。
 
 ## 1. 通用约定
 
