@@ -2,12 +2,12 @@
 
 本文档定义 Web 前端与 STEP1 Lite2 后端之间的 HTTP/JSON 接口约定，接口范围来自当前
 `lib` 中的引擎、走带、状态、Cube（bank/step/track/cell）、调音台（Mixer）和 MIDI
-相关能力。
+相关能力，以及为轨道选择乐器。
 
 > 实现状态：`ui/restful` 已按本文提供基于标准库 `net/http` 的 HTTP 服务，服务器
 > 由 `WebServerConfig` 控制启用、主机和端口。引擎与走带命令最终由
 > `Controller` 的后端实现执行；第 7 节的 Mixer 路由由 `ui/restful` 中的
-> Mixer 适配器处理。
+> Mixer 适配器处理。第 6.5 节定义了轨道乐器选择接口契约，对应 REST 路由尚待实现。
 
 ## 1. 通用约定
 
@@ -19,6 +19,7 @@
 | 数据格式 | 请求和响应实体均为 JSON 对象，编码为 UTF-8 |
 | 请求头 | 写操作使用 `Content-Type: application/json` |
 | 资源标识 | bank、step、track 使用从 `0` 开始的整数索引；Mixer 通道使用名称 |
+| 乐器标识 | 使用 `name` 和 `preset` 共同定位注册表中的乐器 |
 | 时间单位 | 秒，使用 JSON 数字；允许小数 |
 | 认证 | 草案暂不定义认证；如需远程访问，应在部署层增加认证和访问控制 |
 
@@ -83,6 +84,9 @@
 | `GET` | `/tracks` | 列出 track |
 | `GET` | `/tracks/{trackIndex}` | 查询单个 track |
 | `PATCH` | `/tracks/{trackIndex}` | 更新 track 的混音和显示参数 |
+| `GET` | `/instruments` | 列出可选择的乐器 |
+| `GET` | `/tracks/{trackIndex}/instrument` | 查询指定轨道当前选择的乐器 |
+| `PUT` | `/tracks/{trackIndex}/instrument` | 为指定轨道选择或替换乐器 |
 | `GET` | `/cells` | 列出或筛选 cell |
 | `GET` | `/cells/{cellName}` | 按名称查询 cell |
 | `PATCH` | `/cells/{cellName}` | 设置或清除 cell 的 MIDI note |
@@ -410,7 +414,108 @@ Cube 由 `bank × step × track` 组成。当前配置中的可用长度为 4 �
 成功响应返回更新后的完整 track 对象。字段类型错误返回 `400 Bad Request`，track
 索引越界返回 `404 Not Found`。
 
-### 6.5 Cell
+### 6.5 轨道乐器
+
+轨道乐器通过独立子资源管理。乐器目录是全局的，每个 track 引用其中的一个注册项；
+不同名称或预设的注册项视为不同乐器。客户端应使用 `name` 和 `preset` 共同定位乐器，
+响应中的 `label` 是服务端提供的展示名称。
+
+#### 6.5.1 查询可用乐器
+
+`GET /instruments`
+
+```json
+{
+  "items": [
+    {
+      "name": "the8bits",
+      "label": "the8bits(noise)",
+      "preset": "noise"
+    },
+    {
+      "name": "the8bits",
+      "label": "the8bits(sawtooth)",
+      "preset": "sawtooth"
+    },
+    {
+      "name": "the8bits",
+      "label": "the8bits(sine)",
+      "preset": "sine"
+    },
+    {
+      "name": "the8bits",
+      "label": "the8bits(square)",
+      "preset": "square"
+    },
+    {
+      "name": "the8bits",
+      "label": "the8bits(triangle)",
+      "preset": "triangle"
+    }
+  ]
+}
+```
+
+乐器对象字段：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `name` | string | 乐器名称，例如 `the8bits` |
+| `preset` | string | 同一乐器下的预设或变体，例如 `triangle` |
+| `label` | string | 展示名称，只用于界面显示 |
+
+响应按 `label` 排序。客户端不应根据数组位置识别乐器，也不应依赖 `name` 或 `preset`
+的大小写归一化规则。
+
+#### 6.5.2 查询轨道当前乐器
+
+`GET /tracks/{trackIndex}/instrument`
+
+```json
+{
+  "name": "the8bits",
+  "label": "the8bits(triangle)",
+  "preset": "triangle"
+}
+```
+
+返回指定轨道当前选择的标准乐器对象。`trackIndex` 不存在时返回 `404 Not Found`。
+轨道尚未设置乐器时，服务端使用配置项 `instrument.default.name` 和
+`instrument.default.preset` 指定的默认乐器。
+
+#### 6.5.3 选择轨道乐器
+
+`PUT /tracks/{trackIndex}/instrument`
+
+```json
+{
+  "name": "the8bits",
+  "preset": "triangle"
+}
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `name` | string | 是 | 从 `GET /instruments` 获取的乐器名称 |
+| `preset` | string | 是 | 从 `GET /instruments` 获取的预设 |
+
+成功时返回该轨道更新后的标准乐器对象，结构同
+`GET /tracks/{trackIndex}/instrument`，HTTP 状态码为 `200 OK`。该操作只替换
+`trackIndex` 对应轨道的乐器，不影响其他轨道、Cube 数据或 Mixer 状态。
+
+错误约定：
+
+| 状态码 | 错误码 | 场景 |
+| --- | --- | --- |
+| `400 Bad Request` | `INVALID_PARAMETER` | 请求体缺少 `name` 或 `preset`，或字段类型错误 |
+| `404 Not Found` | `NOT_FOUND` | `trackIndex` 不存在 |
+| `422 Unprocessable Entity` | `INSTRUMENT_NOT_FOUND` | `name` 和 `preset` 未匹配任何注册乐器 |
+| `503 Service Unavailable` | `INSTRUMENT_LOAD_FAILED` | 乐器已匹配，但无法创建或加载其运行实例 |
+
+选择成功后应保留轨道的 `name`、Mixer 通道、MIDI 通道及 Cube cell 数据；乐器替换失败
+时不得改变该轨道原先选择的乐器。
+
+### 6.6 Cell
 
 cell 的默认名称格式为 `b{bankIndex}_s{stepIndex}_t{trackIndex}`，例如
 `b0_s3_t2`。
@@ -975,6 +1080,16 @@ curl -X PATCH http://localhost:8080/api/v1/tracks/0 \
   -d '{"label":"Bass","enabled":true,"gainDb":-6}'
 ```
 
+查询可用乐器，并为轨道 0 选择三角波预设：
+
+```bash
+curl http://localhost:8080/api/v1/instruments
+
+curl -X PUT http://localhost:8080/api/v1/tracks/0/instrument \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"the8bits","preset":"triangle"}'
+```
+
 查询调音台并控制通道：
 
 ```bash
@@ -1035,8 +1150,7 @@ curl -X POST http://localhost:8080/api/v1/midi/events \
 
 以下能力已有底层抽象，但当前实现尚未完整提供，建议作为后续 API 版本补充：
 
-- 乐器注册表查询：`GET /instruments`。
-- 为 track 绑定、替换或卸载乐器。
+- 为 track 卸载乐器，以及细调乐器的运行时参数。
 - cell 的 CC 和事件时间读写。
 - 工程文件、配置和会话的导入导出。
 - 基于 WebSocket 或 Server-Sent Events 的状态及 Mixer 电平推送，避免前端频繁轮询
