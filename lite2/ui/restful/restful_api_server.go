@@ -115,7 +115,7 @@ func (inst *innerWebServer) init(ctx *lib.ApplicationContext, cfg *lib.WebServer
 	inst.context = ctx
 	inst.host = cfg.Host
 	inst.port = cfg.Port
-	inst.controller = ctx.ActionController
+	inst.controller = ctx.Controller
 
 	return nil
 }

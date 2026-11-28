@@ -36,9 +36,12 @@ type ApplicationContext struct {
 	EventDispatcher   EventDispatcher
 	Transport         Transport
 	Clock             Clock
-	ActionController  ActionController
 	InstrumentManager InstrumentManager
 	Mixer             Mixer
+
+	// ActionController  ActionController
+	Controller Controller
+	View       View
 }
 
 ////////////////////////////////////////////////////////////////////////////////

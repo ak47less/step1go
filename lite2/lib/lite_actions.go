@@ -117,8 +117,10 @@ func (inst *DefaultActionController) GetLifeCycle() *LifeCycle {
 }
 
 func (inst *DefaultActionController) innerOnInit(ac *ApplicationContext) error {
-	inst.context = ac
-	ac.ActionController = inst
+
+	// inst.context = ac
+	// ac.ActionController = inst
+
 	return nil
 }
 

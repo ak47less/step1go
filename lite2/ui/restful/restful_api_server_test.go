@@ -173,7 +173,7 @@ func newTestWebServer(t *testing.T) (*innerWebServer, *fakeActionController) {
 			EC: engineContext,
 		},
 	}
-	context.ActionController = controller
+	context.Controller = controller
 
 	web := new(innerWebServer)
 	if err := web.init(context, &lib.WebServerConfig{}); err != nil {
@@ -423,6 +423,22 @@ func TestSPAIncludesMixerPanel(t *testing.T) {
 	} {
 		if !strings.Contains(stylesheet, marker) {
 			t.Fatalf("SPA stylesheet does not contain mixer panel marker %q", marker)
+		}
+	}
+}
+
+func TestSPAIncludesTransportPositionRefresh(t *testing.T) {
+	web, _ := newTestWebServer(t)
+	handler := web.handler()
+	script := requireSPAAsset(t, handler, "/spa.js")
+
+	for _, marker := range []string{
+		"refreshTransportPosition",
+		"transportPollInFlight",
+		"window.setInterval(refreshTransportPosition, 100)",
+	} {
+		if !strings.Contains(script, marker) {
+			t.Fatalf("SPA script does not contain transport refresh marker %q", marker)
 		}
 	}
 }

@@ -67,6 +67,8 @@
       let midiLastErrorAt = 0;
       let mixerPollInFlight = false;
       let mixerLastErrorAt = 0;
+      let transportPollInFlight = false;
+      let transportLastErrorAt = 0;
 
       const $ = (selector, root = document) => root.querySelector(selector);
       const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -1407,16 +1409,31 @@
         if (document.hidden || state.loading || state.busy) return;
         const requests = [
           ["status", "/status"],
-          ["engine", "/engine"],
-          ["transport", "/transport"]
+          ["engine", "/engine"]
         ];
         const results = await Promise.allSettled(requests.map(([, path]) => api(path)));
         results.forEach((result, index) => {
           if (result.status === "fulfilled") state[requests[index][0]] = result.value;
         });
         renderEngine();
-        renderTransport();
         renderStatus();
+      }
+
+      async function refreshTransportPosition() {
+        if (document.hidden || state.loading || state.busy || transportPollInFlight) return;
+        transportPollInFlight = true;
+        try {
+          state.transport = await api("/transport");
+          renderTransport();
+        } catch (error) {
+          const now = Date.now();
+          if (now - transportLastErrorAt > 10000) {
+            transportLastErrorAt = now;
+            showError(`走带位置刷新失败：${describeError(error)}`);
+          }
+        } finally {
+          transportPollInFlight = false;
+        }
       }
 
       async function executeActions() {
@@ -1604,6 +1621,7 @@
             releaseAllMidiNotes();
           } else {
             refreshLive();
+            refreshTransportPosition();
           }
         });
       }
@@ -1615,6 +1633,7 @@
         renderMidiKeyboard();
         loadDashboard();
         window.setInterval(refreshLive, 4000);
+        window.setInterval(refreshTransportPosition, 100);
         window.setInterval(refreshMixerLevels, 120);
       }
 
