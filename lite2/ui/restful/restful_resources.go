@@ -109,38 +109,38 @@ func (inst *innerWebServer) handleEngine(w http.ResponseWriter, r *http.Request)
 }
 
 func (inst *innerWebServer) handleStartEngine(w http.ResponseWriter, r *http.Request) {
-	inst.handleEngineCommand(w, r, func(ctx *lib.ActionContext) error {
-		return inst.controller.StartEngine(ctx)
+	inst.handleEngineCommand(w, r, func() error {
+		return inst.controller.StartEngine()
 	})
 }
 
 func (inst *innerWebServer) handleStopEngine(w http.ResponseWriter, r *http.Request) {
-	inst.handleEngineCommand(w, r, func(ctx *lib.ActionContext) error {
-		return inst.controller.StopEngine(ctx)
+	inst.handleEngineCommand(w, r, func() error {
+		return inst.controller.StopEngine()
 	})
 }
 
 func (inst *innerWebServer) handleRestartEngine(w http.ResponseWriter, r *http.Request) {
-	inst.handleEngineCommand(w, r, func(ctx *lib.ActionContext) error {
-		return inst.controller.RestartEngine(ctx)
+	inst.handleEngineCommand(w, r, func() error {
+		return inst.controller.RestartEngine()
 	})
 }
 
 func (inst *innerWebServer) handleEngineCommand(
 	w http.ResponseWriter,
 	r *http.Request,
-	command func(*lib.ActionContext) error,
+	command func() error,
 ) {
 	if !allowMethods(w, r, http.MethodPost) {
 		return
 	}
 	if inst.controller == nil {
 		writeAPIError(w, http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE",
-			"action controller is not available", nil)
+			"controller is not available", nil)
 		return
 	}
 
-	err := command(inst.controller.NewContext())
+	err := command()
 	if err != nil {
 		writeActionError(w, err)
 		return
@@ -156,50 +156,50 @@ func (inst *innerWebServer) handleTransport(w http.ResponseWriter, r *http.Reque
 }
 
 func (inst *innerWebServer) handlePlay(w http.ResponseWriter, r *http.Request) {
-	inst.handleTransportCommand(w, r, func(ctx *lib.ActionContext) error {
-		return inst.controller.Play(ctx)
+	inst.handleTransportCommand(w, r, func() error {
+		return inst.controller.Play()
 	})
 }
 
 func (inst *innerWebServer) handleRecord(w http.ResponseWriter, r *http.Request) {
-	inst.handleTransportCommand(w, r, func(ctx *lib.ActionContext) error {
-		return inst.controller.Record(ctx)
+	inst.handleTransportCommand(w, r, func() error {
+		return inst.controller.Record()
 	})
 }
 
 func (inst *innerWebServer) handlePause(w http.ResponseWriter, r *http.Request) {
-	inst.handleTransportCommand(w, r, func(ctx *lib.ActionContext) error {
-		return inst.controller.Pause(ctx)
+	inst.handleTransportCommand(w, r, func() error {
+		return inst.controller.Pause()
 	})
 }
 
 func (inst *innerWebServer) handleResume(w http.ResponseWriter, r *http.Request) {
-	inst.handleTransportCommand(w, r, func(ctx *lib.ActionContext) error {
-		return inst.controller.Resume(ctx)
+	inst.handleTransportCommand(w, r, func() error {
+		return inst.controller.Resume()
 	})
 }
 
 func (inst *innerWebServer) handleTransportStop(w http.ResponseWriter, r *http.Request) {
-	inst.handleTransportCommand(w, r, func(ctx *lib.ActionContext) error {
-		return inst.controller.Stop(ctx)
+	inst.handleTransportCommand(w, r, func() error {
+		return inst.controller.Stop()
 	})
 }
 
 func (inst *innerWebServer) handleTransportCommand(
 	w http.ResponseWriter,
 	r *http.Request,
-	command func(*lib.ActionContext) error,
+	command func() error,
 ) {
 	if !allowMethods(w, r, http.MethodPost) {
 		return
 	}
 	if inst.controller == nil {
 		writeAPIError(w, http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE",
-			"action controller is not available", nil)
+			"controller is not available", nil)
 		return
 	}
 
-	err := command(inst.controller.NewContext())
+	err := command()
 	if err != nil {
 		writeActionError(w, err)
 		return
@@ -248,7 +248,7 @@ func (inst *innerWebServer) handleSeek(w http.ResponseWriter, r *http.Request) {
 	}
 	if inst.controller == nil {
 		writeAPIError(w, http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE",
-			"action controller is not available", nil)
+			"controller is not available", nil)
 		return
 	}
 
@@ -256,7 +256,7 @@ func (inst *innerWebServer) handleSeek(w http.ResponseWriter, r *http.Request) {
 		Ref: timeline,
 		Pos: lib.Seconds(*request.Position),
 	}
-	if err := inst.controller.Seek(inst.controller.NewContext(), position); err != nil {
+	if err := inst.controller.Seek(position); err != nil {
 		writeActionError(w, err)
 		return
 	}
@@ -1091,31 +1091,30 @@ func (inst *innerWebServer) executeBatchAction(
 		"play", "record", "pause", "resume", "stop":
 		if inst.controller == nil {
 			return newRequestError(http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE",
-				"action controller is not available")
+				"controller is not available")
 		}
-		ctx := inst.controller.NewContext()
 		switch name {
 		case "start_engine":
-			return inst.controller.StartEngine(ctx)
+			return inst.controller.StartEngine()
 		case "stop_engine":
-			return inst.controller.StopEngine(ctx)
+			return inst.controller.StopEngine()
 		case "restart_engine":
-			return inst.controller.RestartEngine(ctx)
+			return inst.controller.RestartEngine()
 		case "play":
-			return inst.controller.Play(ctx)
+			return inst.controller.Play()
 		case "record":
-			return inst.controller.Record(ctx)
+			return inst.controller.Record()
 		case "pause":
-			return inst.controller.Pause(ctx)
+			return inst.controller.Pause()
 		case "resume":
-			return inst.controller.Resume(ctx)
+			return inst.controller.Resume()
 		default:
-			return inst.controller.Stop(ctx)
+			return inst.controller.Stop()
 		}
 	case "seek":
 		if inst.controller == nil {
 			return newRequestError(http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE",
-				"action controller is not available")
+				"controller is not available")
 		}
 		var params seekActionParams
 		if len(action.Params) == 0 || string(action.Params) == "null" {
@@ -1142,7 +1141,7 @@ func (inst *innerWebServer) executeBatchAction(
 			Ref: timeline,
 			Pos: lib.Seconds(*params.Position),
 		}
-		return inst.controller.Seek(inst.controller.NewContext(), position)
+		return inst.controller.Seek(position)
 	case "status":
 		values, keys, err := inst.statusActionValues(action)
 		if err != nil {

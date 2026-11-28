@@ -89,7 +89,7 @@ type innerWebServer struct {
 	host       string
 	port       int
 	context    *lib.ApplicationContext
-	controller lib.ActionController
+	controller lib.Controller
 
 	mu       sync.Mutex
 	server   *http.Server

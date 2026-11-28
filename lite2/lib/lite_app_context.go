@@ -39,7 +39,6 @@ type ApplicationContext struct {
 	InstrumentManager InstrumentManager
 	Mixer             Mixer
 
-	// ActionController  ActionController
 	Controller Controller
 	View       View
 }

@@ -6,7 +6,7 @@
 
 > 实现状态：`ui/restful` 已按本文提供基于标准库 `net/http` 的 HTTP 服务，服务器
 > 由 `WebServerConfig` 控制启用、主机和端口。引擎与走带命令最终由
-> `ActionController` 的后端实现执行；第 7 节的 Mixer 路由由 `ui/restful` 中的
+> `Controller` 的后端实现执行；第 7 节的 Mixer 路由由 `ui/restful` 中的
 > Mixer 适配器处理。
 
 ## 1. 通用约定

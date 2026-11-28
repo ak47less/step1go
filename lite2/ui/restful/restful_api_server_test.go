@@ -14,59 +14,54 @@ import (
 	"github.com/ak47less/step1go/lite2/lib"
 )
 
-type fakeActionController struct {
-	context  *lib.ActionContext
+type fakeController struct {
 	calls    []string
 	seekTo   *lib.RelativePosition
 	playErr  error
 	startErr error
 }
 
-func (inst *fakeActionController) NewContext() *lib.ActionContext {
-	return inst.context
-}
-
-func (inst *fakeActionController) StartEngine(*lib.ActionContext) error {
+func (inst *fakeController) StartEngine() error {
 	inst.calls = append(inst.calls, "start_engine")
 	return inst.startErr
 }
 
-func (inst *fakeActionController) StopEngine(*lib.ActionContext) error {
+func (inst *fakeController) StopEngine() error {
 	inst.calls = append(inst.calls, "stop_engine")
 	return nil
 }
 
-func (inst *fakeActionController) RestartEngine(*lib.ActionContext) error {
+func (inst *fakeController) RestartEngine() error {
 	inst.calls = append(inst.calls, "restart_engine")
 	return nil
 }
 
-func (inst *fakeActionController) Play(*lib.ActionContext) error {
+func (inst *fakeController) Play() error {
 	inst.calls = append(inst.calls, "play")
 	return inst.playErr
 }
 
-func (inst *fakeActionController) Stop(*lib.ActionContext) error {
+func (inst *fakeController) Stop() error {
 	inst.calls = append(inst.calls, "stop")
 	return nil
 }
 
-func (inst *fakeActionController) Pause(*lib.ActionContext) error {
+func (inst *fakeController) Pause() error {
 	inst.calls = append(inst.calls, "pause")
 	return nil
 }
 
-func (inst *fakeActionController) Resume(*lib.ActionContext) error {
+func (inst *fakeController) Resume() error {
 	inst.calls = append(inst.calls, "resume")
 	return nil
 }
 
-func (inst *fakeActionController) Record(*lib.ActionContext) error {
+func (inst *fakeController) Record() error {
 	inst.calls = append(inst.calls, "record")
 	return nil
 }
 
-func (inst *fakeActionController) Seek(_ *lib.ActionContext, position *lib.RelativePosition) error {
+func (inst *fakeController) Seek(position *lib.RelativePosition) error {
 	inst.calls = append(inst.calls, "seek")
 	inst.seekTo = position.Clone()
 	return nil
@@ -104,7 +99,7 @@ func (inst *fakeTransport) GetCurrentPosition() *lib.RelativePosition {
 	return inst.position
 }
 
-func newTestWebServer(t *testing.T) (*innerWebServer, *fakeActionController) {
+func newTestWebServer(t *testing.T) (*innerWebServer, *fakeController) {
 	t.Helper()
 
 	document := &core.Timeline{
@@ -167,12 +162,7 @@ func newTestWebServer(t *testing.T) (*innerWebServer, *fakeActionController) {
 		track.MixerChannel = channel
 	}
 
-	controller := &fakeActionController{
-		context: &lib.ActionContext{
-			AC: context,
-			EC: engineContext,
-		},
-	}
+	controller := new(fakeController)
 	context.Controller = controller
 
 	web := new(innerWebServer)
@@ -480,7 +470,7 @@ func TestStatusAndCommands(t *testing.T) {
 		t.Fatalf("seek code = %d, body = %s", response.Code, response.Body.String())
 	}
 
-	doc_tline := controller.context.EC.Timelines.Document
+	doc_tline := web.context.EngineContext.Timelines.Document
 
 	if controller.seekTo == nil || float64(controller.seekTo.Pos) != 2.5 ||
 		controller.seekTo.Ref != doc_tline {

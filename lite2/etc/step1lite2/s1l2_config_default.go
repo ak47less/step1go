@@ -67,8 +67,6 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 	cfg.Parts = append(cfg.Parts, lib.NewInstrumentRegistry())
 	cfg.Parts = append(cfg.Parts, parts.CreateVirtualInstrument())
 
-	// cfg.Parts = append(cfg.Parts, new(lib.DefaultActionController))
-
 	cfg.Parts = append(cfg.Parts, lib.NewMVC())
 
 }

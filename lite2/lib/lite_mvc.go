@@ -1,20 +1,35 @@
 package lib
 
+import "fmt"
+
 ////////////////////////////////////////////////////////////////////////////////
 
 type View interface {
 	IsEngineRunning() bool
+
+	GetTrackByName(name TrackName) (*Track, error)
+
+	GetTrackByIndex(index TrackIndex) (*Track, error)
+
+	ListTracks() []*Track
+
+	ListInstruments() []*InstrumentSelector
 }
 
 type Controller interface {
 	StartEngine() error
 	StopEngine() error
+	RestartEngine() error
 
 	Play() error
 	Pause() error
 	Resume() error
 	Record() error
 	Stop() error
+
+	Seek(position *RelativePosition) error
+
+	SelectInstrumentForTrack(track_name TrackName, sel *InstrumentSelector) error
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -37,13 +52,17 @@ func (inst *MVC) GetLifeCycle() *LifeCycle {
 
 func (inst *MVC) innerOnInit(ac *ApplicationContext) error {
 
-	ac.View = &innerView{
+	view := &innerView{
 		context: ac,
 	}
 
-	ac.Controller = &innerController{
+	ctrl := &innerController{
 		context: ac,
+		view:    view,
 	}
+
+	ac.View = view
+	ac.Controller = ctrl
 
 	return nil
 }
@@ -56,6 +75,47 @@ func (inst *MVC) _impl() Life {
 
 type innerView struct {
 	context *ApplicationContext
+}
+
+// ListTracks implements [View].
+func (inst *innerView) ListTracks() []*Track {
+	cube := &inst.context.SequencerContext.Cube
+	return cube.Tracks
+}
+
+// GetTrackByIndex implements [View].
+func (inst *innerView) GetTrackByIndex(index TrackIndex) (*Track, error) {
+	cube := &inst.context.SequencerContext.Cube
+	all := cube.Buffers.TrackBuffer
+	return all.GetTrack(int(index))
+}
+
+// GetTrackByName implements [View].
+func (inst *innerView) GetTrackByName(name TrackName) (*Track, error) {
+
+	if name == "" {
+		return nil, fmt.Errorf("param: 'name' of track is empty")
+	}
+
+	cube := &inst.context.SequencerContext.Cube
+	all := cube.Tracks
+
+	for _, tr := range all {
+		if tr == nil {
+			continue
+		}
+		if tr.Name == name {
+			return tr, nil
+		}
+	}
+
+	return nil, fmt.Errorf("no track with name '%s'", name)
+}
+
+// ListInstruments implements [View].
+func (inst *innerView) ListInstruments() []*InstrumentSelector {
+	im := inst.context.InstrumentManager
+	return im.ListInstruments()
 }
 
 // IsEngineRunning implements [View].
@@ -77,6 +137,34 @@ func (inst *innerView) _impl() View {
 
 type innerController struct {
 	context *ApplicationContext
+	view    View
+}
+
+// SelectInstrumentForTrack implements [Controller].
+func (inst *innerController) SelectInstrumentForTrack(track_name TrackName, sel *InstrumentSelector) error {
+
+	if inst == nil {
+		return nil
+	}
+
+	if sel == nil {
+		return fmt.Errorf("param: 'selector' (InstrumentSelector) is nil")
+	}
+
+	tr, err := inst.view.GetTrackByName(track_name)
+	if err != nil {
+		return err
+	}
+
+	if tr == nil {
+		return fmt.Errorf("var 'track' is nil")
+	}
+
+	ih := &tr.InstrumentHolder
+	ih.Unload()
+	ih.Selector = *sel
+
+	return ih.Load()
 }
 
 // Pause implements [Controller].
@@ -97,6 +185,16 @@ func (inst *innerController) Record() error {
 // Resume implements [Controller].
 func (inst *innerController) Resume() error {
 	return inst.context.Transport.Resume()
+}
+
+// RestartEngine implements [Controller].
+func (inst *innerController) RestartEngine() error {
+	return inst.context.Engine.Restart()
+}
+
+// Seek implements [Controller].
+func (inst *innerController) Seek(position *RelativePosition) error {
+	return inst.context.Transport.Seek(position)
 }
 
 // StartEngine implements [Controller].
