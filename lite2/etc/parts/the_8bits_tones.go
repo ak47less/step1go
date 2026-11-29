@@ -115,7 +115,7 @@ func (inst *inner8BitsInstrumentFactory) CreateInstrument(ip *lib.InstrumentPara
 		OnUnload: instrument.onunload,
 	}
 
-	instrument.oty = inst.innerGetOscillatorType(ip.Selector.Preset)
+	instrument.oscType = inst.innerGetOscillatorType(ip.Selector.Preset)
 
 	engine := ip.Context.Engine
 	err := instrument.init(engine.GetEngineContext())
@@ -153,43 +153,141 @@ func (inst *inner8BitsInstrumentFactory) _impl() lib.InstrumentFactory {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+type inner8BitsInstrumentNoteHolder struct {
+	gain webaudioapi.GainNode
+	osc  webaudioapi.OscillatorNode
+}
+
+func (inst *inner8BitsInstrumentNoteHolder) init(instr *inner8BitsInstrumentImpl, note *lib.MidiNote) {
+
+	audio := instr.audio
+	dst := instr.out
+	otype := instr.oscType
+
+	var pi common.PitchInfo
+	note.Number.GetInfo(&pi)
+	freq := pi.Frequency
+	velocity := float64(note.Velocity) / 100.0
+
+	osc := audio.CreateOscillator()
+	gain := audio.CreateGain()
+
+	osc.SetType(otype)
+	osc.GetFrequency().SetValue(float64(freq))
+	osc.GetDetune().SetValue(0)
+
+	gain.GetGain().SetValue(velocity)
+
+	// connect
+
+	osc.Connect(gain)
+	gain.Connect(dst)
+
+	inst.gain = gain
+	inst.osc = osc
+}
+
+func (inst *inner8BitsInstrumentNoteHolder) start() {
+	inst.osc.Start(0)
+}
+
+func (inst *inner8BitsInstrumentNoteHolder) stop() {
+	inst.osc.Stop(0)
+}
+
+func (inst *inner8BitsInstrumentNoteHolder) preload(t1, t2 lib.AbsolutePosition) {
+
+	// todo
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 type inner8BitsInstrumentImpl struct {
-	out   webaudioapi.GainNode
-	audio webaudioapi.AudioContext
-	oty   webaudioapi.OscillatorType
+	out     webaudioapi.GainNode
+	audio   webaudioapi.AudioContext
+	oscType webaudioapi.OscillatorType
+
+	keys [128]*inner8BitsInstrumentNoteHolder
 }
 
 // Dispatch implements [lib.Instrument].
 func (inst *inner8BitsInstrumentImpl) Dispatch(events ...*lib.MidiEvent) error {
 
-	audio := inst.audio
-	now := audio.GetCurrentTime()
-
 	for _, evt := range events {
-
-		typ := evt.Type
-		note := evt.Note
-
-		if typ == lib.MET_NOTE_ON && note != nil {
-
-			var pi common.PitchInfo
-			note.Number.GetInfo(&pi)
-			freq := pi.Frequency
-
-			osc := audio.CreateOscillator()
-
-			osc.SetType(inst.oty)
-			osc.Connect(inst.out)
-			osc.GetFrequency().SetValue(float64(freq))
-			osc.GetDetune().SetValue(0)
-
-			osc.Start(now)
-			osc.Stop(now + 1)
-
+		err := inst.innerHandleEvent(evt)
+		if err != nil {
+			return err
 		}
-
 	}
 
+	return nil
+}
+
+func (inst *inner8BitsInstrumentImpl) innerHandleEventNoteOnOff(e *lib.MidiEvent, on bool) error {
+
+	if inst == nil || e == nil {
+		return nil
+	}
+	note := e.NoteOn
+	if note == nil {
+		return nil
+	}
+
+	key := int(note.Number)
+	key_count := len(inst.keys)
+	if key < 0 || key_count <= key {
+		return fmt.Errorf("bad midi-key-number: %d", key)
+	}
+
+	var holder *inner8BitsInstrumentNoteHolder
+	if on {
+		holder = new(inner8BitsInstrumentNoteHolder)
+		holder.init(inst, note)
+	}
+
+	older := inst.keys[key]
+	inst.keys[key] = holder
+
+	if older != nil {
+		older.stop()
+	}
+	if holder != nil {
+		holder.start()
+	}
+
+	return nil
+}
+
+func (inst *inner8BitsInstrumentImpl) innerHandleEventNotePre(e *lib.MidiEvent) error {
+
+	note := e.NotePre
+
+	if note == nil {
+		return nil
+	}
+
+	holder := new(inner8BitsInstrumentNoteHolder)
+	holder.init(inst, &note.MidiNote)
+	holder.preload(note.TimeOn, note.TimeOff)
+
+	return nil
+}
+
+func (inst *inner8BitsInstrumentImpl) innerHandleEvent(e *lib.MidiEvent) error {
+	etype := e.Type
+	switch etype {
+
+	case lib.MET_NOTE_ON:
+		return inst.innerHandleEventNoteOnOff(e, true)
+
+	case lib.MET_NOTE_OFF:
+		return inst.innerHandleEventNoteOnOff(e, false)
+
+	case lib.MET_NOTE_PRELOAD:
+		return inst.innerHandleEventNotePre(e)
+
+	case lib.MET_CC:
+	}
 	return nil
 }
 

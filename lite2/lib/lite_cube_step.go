@@ -70,5 +70,13 @@ func (sl StepSlice) Length() uint {
 	return uint(len(sl))
 }
 
+func (sl StepSlice) GetStep(index StepIndex) *Step {
+	cnt := len(sl)
+	if 0 <= index && index < StepIndex(cnt) {
+		return sl[index]
+	}
+	return nil
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // EOF

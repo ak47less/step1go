@@ -2,7 +2,6 @@ package restful
 
 import (
 	"fmt"
-	"math"
 	"net/http"
 	"strings"
 
@@ -101,16 +100,16 @@ func makeMIDIEvent(request midiEventRequest, index int) (*lib.MidiEvent, string,
 		return nil, "", midiParameterError(index, "channel", "must be in range 0..15")
 	}
 
-	time := float64(-1)
-	if request.Time != nil {
-		if math.IsNaN(*request.Time) || math.IsInf(*request.Time, 0) {
-			return nil, "", midiParameterError(index, "time", "must be finite")
-		}
-		time = *request.Time
-	}
+	// time := float64(-1)
+	// if request.Time != nil {
+	// 	if math.IsNaN(*request.Time) || math.IsInf(*request.Time, 0) {
+	// 		return nil, "", midiParameterError(index, "time", "must be finite")
+	// 	}
+	// 	time = *request.Time
+	// }
 
 	event := &lib.MidiEvent{
-		Time:    lib.AbsolutePosition(time),
+		// Time:    lib.AbsolutePosition(time),
 		Channel: core.MidiChannelNum(*request.Channel),
 	}
 
@@ -134,15 +133,20 @@ func makeMIDIEvent(request midiEventRequest, index int) (*lib.MidiEvent, string,
 		if *request.Note.Velocity < 0 || *request.Note.Velocity > 127 {
 			return nil, "", midiParameterError(index, "note.velocity", "must be in range 0..127")
 		}
-		event.Note = &lib.MidiNote{
+
+		note := &lib.MidiNote{
 			Number:   core.MidiNoteNumber(*request.Note.Number),
 			Velocity: core.MidiNoteVelocity(*request.Note.Velocity),
 		}
+
 		if eventType == "note_on" {
 			event.Type = lib.MET_NOTE_ON
+			event.NoteOn = note
 		} else {
 			event.Type = lib.MET_NOTE_OFF
+			event.NoteOff = note
 		}
+
 	case "cc":
 		if request.CC == nil {
 			return nil, "", midiParameterError(index, "cc", "is required for cc events")

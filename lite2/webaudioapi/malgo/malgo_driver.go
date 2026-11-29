@@ -319,7 +319,7 @@ func (inst *innerMalgoAudioContext) ensureDevice() (*malgo.Device, error) {
 
 	config := malgo.DefaultDeviceConfig(malgo.Playback)
 	config.SampleRate = uint32(inst.sampleRate)
-	config.PeriodSizeInMilliseconds = 10
+	config.PeriodSizeInMilliseconds = 30
 	config.Playback.Format = malgo.FormatF32
 	config.Playback.Channels = malgoDefaultChannelCount
 	config.NoClip = 1

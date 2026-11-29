@@ -68,6 +68,7 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 	cfg.Parts = append(cfg.Parts, parts.CreateVirtualInstrument())
 
 	cfg.Parts = append(cfg.Parts, lib.NewMVC())
+	cfg.Parts = append(cfg.Parts, lib.NewSequencerTrigger())
 
 }
 
