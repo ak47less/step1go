@@ -586,6 +586,110 @@ func TestSPAIncludesTransportPositionRefresh(t *testing.T) {
 	}
 }
 
+func TestSPAIncludesTransportPositions(t *testing.T) {
+	web, _ := newTestWebServer(t)
+	handler := web.handler()
+
+	html := requireSPAAsset(t, handler, "/")
+	for _, marker := range []string{
+		`id="position-playback"`,
+		`id="position-preload"`,
+		`id="position-selection"`,
+		`id="position-raw"`,
+		`id="position-stop-at"`,
+		`id="position-frame-step"`,
+	} {
+		if !strings.Contains(html, marker) {
+			t.Fatalf("SPA HTML does not contain transport positions marker %q", marker)
+		}
+	}
+
+	script := requireSPAAsset(t, handler, "/spa.js")
+	for _, marker := range []string{
+		`api("/transport/positions")`,
+		"function renderPositions()",
+		"state.positions",
+		"refreshTransportPosition",
+	} {
+		if !strings.Contains(script, marker) {
+			t.Fatalf("SPA script does not contain transport positions marker %q", marker)
+		}
+	}
+
+	stylesheet := requireSPAAsset(t, handler, "/spa.css")
+	for _, marker := range []string{
+		".position-detail-grid",
+		".position-detail",
+	} {
+		if !strings.Contains(stylesheet, marker) {
+			t.Fatalf("SPA stylesheet does not contain transport positions marker %q", marker)
+		}
+	}
+}
+
+func TestTransportPositions(t *testing.T) {
+	web, _ := newTestWebServer(t)
+	handler := web.handler()
+
+	engineContext := web.context.EngineContext
+	engineContext.Positions = lib.Positions{
+		Playback:       12.5,
+		Preload:        13.5,
+		SelectionBegin: 4,
+		SelectionEnd:   8,
+		Raw: &lib.RelativePosition{
+			Ref: engineContext.Timelines.Engine,
+			Pos: 2.5,
+		},
+		StopAt: &lib.RelativePosition{
+			Ref: engineContext.Timelines.Document,
+			Pos: 12.5,
+		},
+		Frame:        250,
+		StepIndex:    4,
+		StepPosition: 20,
+	}
+
+	response := performRequest(handler, http.MethodGet, "/api/v1/transport/positions", "")
+	if response.Code != http.StatusOK {
+		t.Fatalf("transport positions status = %d, body = %s",
+			response.Code, response.Body.String())
+	}
+
+	var positions transportPositionsResource
+	if err := json.Unmarshal(response.Body.Bytes(), &positions); err != nil {
+		t.Fatalf("decode transport positions: %v", err)
+	}
+	if positions.Playback != 12.5 || positions.Preload != 13.5 ||
+		positions.SelectionBegin != 4 || positions.SelectionEnd != 8 ||
+		positions.Frame != 250 || positions.StepIndex != 4 ||
+		positions.StepPosition != 20 {
+		t.Fatalf("unexpected transport positions: %+v", positions)
+	}
+	if positions.Raw == nil || positions.Raw.Position != 2.5 ||
+		positions.Raw.Timeline != "@engine" {
+		t.Fatalf("unexpected raw position: %+v", positions.Raw)
+	}
+	if positions.StopAt == nil || positions.StopAt.Position != 12.5 ||
+		positions.StopAt.Timeline != "@document" {
+		t.Fatalf("unexpected stop-at position: %+v", positions.StopAt)
+	}
+
+	response = performRequest(handler, http.MethodPost, "/api/v1/transport/positions", "{}")
+	if response.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("transport positions POST status = %d, want %d",
+			response.Code, http.StatusMethodNotAllowed)
+	}
+
+	uninitialized := new(innerWebServer)
+	response = performRequest(uninitialized.handler(), http.MethodGet,
+		"/api/v1/transport/positions", "")
+	if response.Code != http.StatusServiceUnavailable {
+		t.Fatalf("uninitialized transport positions status = %d, want %d",
+			response.Code, http.StatusServiceUnavailable)
+	}
+}
+
 func TestStatusAndCommands(t *testing.T) {
 	web, controller := newTestWebServer(t)
 	handler := web.handler()

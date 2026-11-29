@@ -42,6 +42,7 @@
         status: null,
         engine: null,
         transport: null,
+        positions: null,
         cube: null,
         banks: [],
         steps: [],
@@ -93,6 +94,12 @@
         positionDisplay: $("#position-display"),
         timelineLabel: $("#timeline-label"),
         positionSeconds: $("#position-seconds"),
+        positionPlayback: $("#position-playback"),
+        positionPreload: $("#position-preload"),
+        positionSelection: $("#position-selection"),
+        positionRaw: $("#position-raw"),
+        positionStopAt: $("#position-stop-at"),
+        positionFrameStep: $("#position-frame-step"),
         seekForm: $("#seek-form"),
         seekPosition: $("#seek-position"),
         timelineSelect: $("#timeline-select"),
@@ -455,6 +462,7 @@
           ["status", api("/status")],
           ["engine", api("/engine")],
           ["transport", api("/transport")],
+          ["positions", api("/transport/positions")],
           ["cube", api("/cube")],
           ["banksResponse", api("/banks")],
           ["stepsResponse", api("/steps")],
@@ -589,6 +597,7 @@
       function renderAll() {
         renderEngine();
         renderTransport();
+        renderPositions();
         renderStatus();
         renderMixer();
         renderTimelines();
@@ -638,6 +647,44 @@
         const paused = Boolean(transport?.paused) || transportState === "paused";
         els.pauseButton.querySelector("span").textContent = paused ? "继续" : "暂停";
         els.pauseButton.dataset.mode = paused ? "resume" : "pause";
+      }
+
+      function renderPositions() {
+        const positions = state.positions;
+        if (!positions) {
+          [
+            els.positionPlayback,
+            els.positionPreload,
+            els.positionSelection,
+            els.positionRaw,
+            els.positionStopAt,
+            els.positionFrameStep
+          ].forEach((node) => {
+            node.textContent = "—";
+          });
+          return;
+        }
+
+        const raw = positions.raw;
+        const stopAt = positions.stopAt;
+        const frame = Number(positions.frame);
+        const stepIndex = Number(positions.stepIndex);
+        const stepPosition = Number(positions.stepPosition);
+
+        els.positionPlayback.textContent = `${formatNumber(positions.playback)} s`;
+        els.positionPreload.textContent = `${formatNumber(positions.preload)} s`;
+        els.positionSelection.textContent =
+          `${formatNumber(positions.selectionBegin)} → ${formatNumber(positions.selectionEnd)} s`;
+        els.positionRaw.textContent = raw
+          ? `${formatNumber(raw.position)} s · ${raw.timeline || "—"}`
+          : "—";
+        els.positionStopAt.textContent = stopAt
+          ? `${formatNumber(stopAt.position)} s · ${stopAt.timeline || "—"}`
+          : "未设置";
+        els.positionFrameStep.textContent = Number.isFinite(frame) &&
+          Number.isFinite(stepIndex) && Number.isFinite(stepPosition)
+          ? `F ${frame} · STEP ${stepPosition} / #${stepIndex}`
+          : "—";
       }
 
       function renderStatus() {
@@ -1689,13 +1736,29 @@
         if (document.hidden || state.loading || state.busy || transportPollInFlight) return;
         transportPollInFlight = true;
         try {
-          state.transport = await api("/transport");
+          const results = await Promise.allSettled([
+            api("/transport"),
+            api("/transport/positions")
+          ]);
+          const failures = [];
+          if (results[0].status === "fulfilled") {
+            state.transport = results[0].value;
+          } else {
+            failures.push(describeError(results[0].reason));
+          }
+          if (results[1].status === "fulfilled") {
+            state.positions = results[1].value;
+          } else {
+            failures.push(describeError(results[1].reason));
+          }
           renderTransport();
-        } catch (error) {
-          const now = Date.now();
-          if (now - transportLastErrorAt > 10000) {
-            transportLastErrorAt = now;
-            showError(`走带位置刷新失败：${describeError(error)}`);
+          renderPositions();
+          if (failures.length > 0) {
+            const now = Date.now();
+            if (now - transportLastErrorAt > 10000) {
+              transportLastErrorAt = now;
+              showError(`走带位置刷新失败：${failures.join("；")}`);
+            }
           }
         } finally {
           transportPollInFlight = false;

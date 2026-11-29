@@ -70,6 +70,7 @@
 | `POST` | `/engine/stop` | 停止引擎 |
 | `POST` | `/engine/restart` | 重启引擎 |
 | `GET` | `/transport` | 查询走带状态和当前位置 |
+| `GET` | `/transport/positions` | 查询当前各种位置信息 |
 | `POST` | `/transport/play` | 开始播放 |
 | `POST` | `/transport/record` | 开始录制 |
 | `POST` | `/transport/pause` | 暂停 |
@@ -230,40 +231,88 @@ GET /api/v1/status?keys=engine.started,transport.playing
 
 `state` 的取值为 `stopped`、`playing`、`recording`、`paused` 之一。
 
-### 5.2 播放
+### 5.2 查询各种位置信息
+
+`GET /transport/positions`
+
+查询引擎当前维护的各类位置信息。该接口只读取状态，不改变播放位置或走带状态。
+与 `GET /transport` 使用面向走带控制的相对位置不同，本接口同时返回绝对位置、
+相对位置、选择范围以及 frame/step 等派生位置信息。
+
+```json
+{
+  "playback": 12.5,
+  "preload": 13.5,
+  "selectionBegin": 4,
+  "selectionEnd": 8,
+  "raw": {
+    "position": 2.5,
+    "timeline": "@engine"
+  },
+  "stopAt": {
+    "position": 12.5,
+    "timeline": "@document"
+  },
+  "frame": 250,
+  "stepIndex": 4,
+  "stepPosition": 20
+}
+```
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `playback` | number | 当前实时播放位置，绝对时间，单位为秒 |
+| `preload` | number | 当前预加载位置，绝对时间，单位为秒 |
+| `selectionBegin` | number | 当前选择范围的起始位置，绝对时间，单位为秒 |
+| `selectionEnd` | number | 当前选择范围的结束位置，绝对时间，单位为秒 |
+| `raw` | object \| null | 引擎原始相对位置；不可用时为 `null` |
+| `raw.position` | number | 相对于 `raw.timeline` 的位置，单位为秒 |
+| `raw.timeline` | string | 原始位置所属时间线，通常为 `@engine` |
+| `stopAt` | object \| null | 暂停或停止时保留的目标位置；未设置时为 `null` |
+| `stopAt.position` | number | 相对于 `stopAt.timeline` 的位置，单位为秒 |
+| `stopAt.timeline` | string | 目标位置所属时间线，通常为 `@document` |
+| `frame` | integer | 当前所在 frame 的索引 |
+| `stepIndex` | integer | 当前所在 step 的索引 |
+| `stepPosition` | integer | 当前在整个 step 时间线上的累计位置 |
+
+响应是一次位置状态查询，其中各字段可能随播放推进而变化。调用方不应假设不同字段
+分别来自不同时间点；需要严格一致的位置快照时，应在后端同一采样周期内生成响应。
+引擎或位置上下文尚未初始化时返回 `503 Service Unavailable`。
+
+### 5.3 播放
 
 `POST /transport/play`
 
 从当前位置开始播放。引擎未启动时返回 `409 Conflict`。请求体可以为空对象。
 
-### 5.3 录制
+### 5.4 录制
 
 `POST /transport/record`
 
 从当前位置开始录制。录制状态同时包含走带推进；引擎未启动时返回 `409 Conflict`。
 请求体可以为空对象。
 
-### 5.4 暂停
+### 5.5 暂停
 
 `POST /transport/pause`
 
 仅在播放或录制时有效，保留当前位置。其他状态返回 `409 Conflict`。请求体可以为空
 对象。
 
-### 5.5 恢复
+### 5.6 恢复
 
 `POST /transport/resume`
 
 从暂停状态继续原来的播放或录制。非暂停状态返回 `409 Conflict`。请求体可以为空
 对象。
 
-### 5.6 停止
+### 5.7 停止
 
 `POST /transport/stop`
 
 停止播放和录制，走带位置保持不变。请求体可以为空对象。
 
-### 5.7 设置播放位置
+### 5.8 设置播放位置
 
 `PUT /transport/position`
 
@@ -1071,6 +1120,12 @@ curl -X POST http://localhost:8080/api/v1/transport/play \
 
 ```bash
 curl 'http://localhost:8080/api/v1/status?keys=engine.started,transport.playing'
+```
+
+查询各种位置信息：
+
+```bash
+curl http://localhost:8080/api/v1/transport/positions
 ```
 
 更新轨道：

@@ -37,6 +37,23 @@ type transportResource struct {
 	Timeline  string  `json:"timeline"`
 }
 
+type relativePositionResource struct {
+	Position float64 `json:"position"`
+	Timeline string  `json:"timeline"`
+}
+
+type transportPositionsResource struct {
+	Playback       float64                   `json:"playback"`
+	Preload        float64                   `json:"preload"`
+	SelectionBegin float64                   `json:"selectionBegin"`
+	SelectionEnd   float64                   `json:"selectionEnd"`
+	Raw            *relativePositionResource `json:"raw"`
+	StopAt         *relativePositionResource `json:"stopAt"`
+	Frame          int                       `json:"frame"`
+	StepIndex      int                       `json:"stepIndex"`
+	StepPosition   int                       `json:"stepPosition"`
+}
+
 type bankResource struct {
 	Index       int    `json:"index"`
 	Label       string `json:"label"`
@@ -153,6 +170,20 @@ func (inst *innerWebServer) handleTransport(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	writeJSON(w, http.StatusOK, inst.transport())
+}
+
+func (inst *innerWebServer) handleTransportPositions(w http.ResponseWriter, r *http.Request) {
+	if !allowMethods(w, r, http.MethodGet, http.MethodHead) {
+		return
+	}
+
+	positions, ok := inst.transportPositions()
+	if !ok {
+		writeAPIError(w, http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE",
+			"engine context is not initialized", nil)
+		return
+	}
+	writeJSON(w, http.StatusOK, positions)
 }
 
 func (inst *innerWebServer) handlePlay(w http.ResponseWriter, r *http.Request) {
@@ -829,6 +860,38 @@ func (inst *innerWebServer) transport() transportResource {
 				res.Timeline = position.Ref.Name
 			}
 		}
+	}
+	return res
+}
+
+func (inst *innerWebServer) transportPositions() (transportPositionsResource, bool) {
+	if inst == nil || inst.context == nil || inst.context.EngineContext == nil {
+		return transportPositionsResource{}, false
+	}
+
+	snapshot := inst.context.EngineContext.Positions
+	return transportPositionsResource{
+		Playback:       float64(snapshot.Playback),
+		Preload:        float64(snapshot.Preload),
+		SelectionBegin: float64(snapshot.SelectionBegin),
+		SelectionEnd:   float64(snapshot.SelectionEnd),
+		Raw:            makeRelativePositionResource(snapshot.Raw),
+		StopAt:         makeRelativePositionResource(snapshot.StopAt),
+		Frame:          int(snapshot.Frame),
+		StepIndex:      int(snapshot.StepIndex),
+		StepPosition:   int(snapshot.StepPosition),
+	}, true
+}
+
+func makeRelativePositionResource(position *lib.RelativePosition) *relativePositionResource {
+	if position == nil {
+		return nil
+	}
+	res := &relativePositionResource{
+		Position: float64(position.Pos),
+	}
+	if position.Ref != nil {
+		res.Timeline = position.Ref.Name
 	}
 	return res
 }

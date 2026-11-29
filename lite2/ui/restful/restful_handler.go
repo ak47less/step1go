@@ -36,6 +36,7 @@ func (inst *innerWebServer) handler() http.Handler {
 	mux.HandleFunc(restBasePath+"/engine/stop", inst.handleStopEngine)
 	mux.HandleFunc(restBasePath+"/engine/restart", inst.handleRestartEngine)
 	mux.HandleFunc(restBasePath+"/transport", inst.handleTransport)
+	mux.HandleFunc(restBasePath+"/transport/positions", inst.handleTransportPositions)
 	mux.HandleFunc(restBasePath+"/transport/play", inst.handlePlay)
 	mux.HandleFunc(restBasePath+"/transport/record", inst.handleRecord)
 	mux.HandleFunc(restBasePath+"/transport/pause", inst.handlePause)
