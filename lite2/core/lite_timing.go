@@ -35,10 +35,12 @@ const (
 	TimelineTypeDocument
 	TimelineTypeEngine
 	TimelineTypeLoop
-	TimelineTypeFrame
-	TimelineTypeClip
-	TimelineTypeTransport
-	TimelineTypeStep
+	TimelineTypeFrame     // 帧
+	TimelineTypeClip      // 片段
+	TimelineTypeTransport // 走带控制
+	TimelineTypeStep      // 单步
+	TimelineTypeBar       // 小节
+	TimelineTypeBeat      // 拍子
 
 	TimelineTypeMax
 )

@@ -2,14 +2,30 @@ package lib
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// 表示在一个pattern中的序号
 type StepIndex int
 
+// 表示步进计数
 type StepCount uint
 
 type Step struct {
 	Cube *Cube
 
 	Index StepIndex
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// 表示在整个时间线上的位置
+type StepPosition int
+
+// 取模运算
+func (pos StepPosition) Remainder(count StepCount) StepIndex {
+	if count < 1 {
+		count = 1
+	}
+	idx := int(pos) % int(count)
+	return StepIndex(idx)
 }
 
 ////////////////////////////////////////////////////////////////////////////////

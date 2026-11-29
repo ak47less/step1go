@@ -18,13 +18,17 @@ type Timelines struct {
 }
 
 type Positions struct {
-	Current        AbsolutePosition
+	Playback       AbsolutePosition
 	Preload        AbsolutePosition
 	SelectionBegin AbsolutePosition
 	SelectionEnd   AbsolutePosition
 
 	Raw    *RelativePosition
 	StopAt *RelativePosition
+
+	Frame        FrameIndex
+	StepIndex    StepIndex
+	StepPosition StepPosition
 }
 
 type EngineContext struct {

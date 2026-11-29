@@ -226,7 +226,15 @@
               <h2>Pattern 序列</h2>
               <p id="sequence-meta">等待 Cube 数据</p>
             </div>
-            <div class="bank-tabs" id="bank-tabs" aria-label="Bank 选择"></div>
+            <div class="sequence-panel-tools">
+              <label class="quick-edit-toggle"
+                title="开启后单击空白 Cell 写入当前音高和力度，单击已有 Note 的 Cell 清除 Note">
+                <input id="quick-edit-mode" type="checkbox">
+                <span class="quick-edit-switch" aria-hidden="true"></span>
+                <span>快速编辑</span>
+              </label>
+              <div class="bank-tabs" id="bank-tabs" aria-label="Bank 选择"></div>
+            </div>
           </div>
           <div class="sequence-wrap">
             <div class="sequence-grid" id="sequence-grid" style="--step-count: 16">

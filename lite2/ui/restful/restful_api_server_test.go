@@ -391,6 +391,47 @@ func TestSPAIncludesCellNoteEditor(t *testing.T) {
 	}
 }
 
+func TestSPAIncludesQuickCellEditMode(t *testing.T) {
+	web, _ := newTestWebServer(t)
+	handler := web.handler()
+
+	html := requireSPAAsset(t, handler, "/")
+	for _, marker := range []string{
+		`id="quick-edit-mode"`,
+		`class="quick-edit-toggle"`,
+		`class="sequence-panel-tools"`,
+	} {
+		if !strings.Contains(html, marker) {
+			t.Fatalf("SPA HTML does not contain quick edit marker %q", marker)
+		}
+	}
+
+	script := requireSPAAsset(t, handler, "/spa.js")
+	for _, marker := range []string{
+		"function setQuickEditMode(enabled)",
+		"async function quickToggleCellNote(name)",
+		"state.quickEditSaving",
+		"state.quickEditMode",
+		`body: { note }`,
+	} {
+		if !strings.Contains(script, marker) {
+			t.Fatalf("SPA script does not contain quick edit marker %q", marker)
+		}
+	}
+
+	stylesheet := requireSPAAsset(t, handler, "/spa.css")
+	for _, marker := range []string{
+		".quick-edit-toggle",
+		".quick-edit-switch",
+		".is-quick-edit",
+		".is-quick-pending",
+	} {
+		if !strings.Contains(stylesheet, marker) {
+			t.Fatalf("SPA stylesheet does not contain quick edit marker %q", marker)
+		}
+	}
+}
+
 func TestSPAIncludesTrackInstrumentSelector(t *testing.T) {
 	web, _ := newTestWebServer(t)
 	handler := web.handler()

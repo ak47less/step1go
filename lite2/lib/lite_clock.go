@@ -418,6 +418,9 @@ func (inst *innerMainClock) _impl() (Clock, Life) {
 // 分发顺序建立列表，后续直接复用。
 type innerClockEventDispatcher struct {
 	procedures []func(cc *innerClockContext) error
+
+	// frameTL *FrameTimeline
+	// stepTL  *StepTimeline
 }
 
 // dispatch 使用实时位置 now 推进一次完整时钟批次。
@@ -473,20 +476,73 @@ func (inst *innerClockEventDispatcher) innerDoX(c *innerClockContext) error {
 	return nil
 }
 
+func (inst *innerClockEventDispatcher) innerGetFrameTimeline(c *innerClockContext) (*FrameTimeline, error) {
+
+	tls := c.context.EngineContext.Timelines
+	src := tls.Frame
+	dst := new(FrameTimeline)
+
+	err := dst.Init(src)
+	if err != nil {
+		return nil, err
+	}
+
+	return dst, nil
+}
+
+func (inst *innerClockEventDispatcher) innerGetStepTimeline(c *innerClockContext) (*StepTimeline, error) {
+
+	tls := c.context.EngineContext.Timelines
+	src := tls.Step
+	dst := new(StepTimeline)
+
+	err := dst.Init(src)
+	if err != nil {
+		return nil, err
+	}
+
+	return dst, nil
+}
+
+func (inst *innerClockEventDispatcher) innerGetStepCount(c *innerClockContext) StepCount {
+	cube := &c.context.SequencerContext.Cube
+	cnt := cube.Steps.Length()
+	return StepCount(cnt)
+}
+
 // innerDoUpdateContextPositions 更新上下文中的实时位置
 func (inst *innerClockEventDispatcher) innerDoUpdateContextPositions(c *innerClockContext) error {
 
 	appctx := c.context
 	posset := &appctx.EngineContext.Positions
-	now := c.now
+	now := c.now // abs
 	pre := c.preload
 
 	tline := appctx.EngineContext.Timelines.Engine
 	raw := now.Relative(tline, nil)
 
+	frame_tl, err := inst.innerGetFrameTimeline(c)
+	if err != nil {
+		return err
+	}
+
+	step_tl, err := inst.innerGetStepTimeline(c)
+	if err != nil {
+		return err
+	}
+
+	frame_idx := frame_tl.ToFrame(now)
+	step_cnt := inst.innerGetStepCount(c)
+	step_pos := step_tl.ToStep(now)
+	step_idx := step_pos.Remainder(step_cnt)
+
 	posset.Raw = raw
 	posset.Preload = pre
-	posset.Current = now
+	posset.Playback = now
+
+	posset.StepIndex = step_idx
+	posset.StepPosition = step_pos
+	posset.Frame = frame_idx
 
 	return nil
 }

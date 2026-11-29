@@ -57,6 +57,9 @@
         instrumentError: "",
         instrumentLoading: false,
         instrumentSaving: false,
+        quickEditMode: false,
+        quickEditSaving: false,
+        quickEditCellName: "",
         cellSaving: false,
         mixerBusy: false,
         busy: false,
@@ -97,6 +100,7 @@
         engineState: $("#engine-state"),
         audioState: $("#audio-state"),
         bankTabs: $("#bank-tabs"),
+        quickEditMode: $("#quick-edit-mode"),
         sequenceGrid: $("#sequence-grid"),
         sequenceMeta: $("#sequence-meta"),
         trackNumber: $("#track-number"),
@@ -930,10 +934,15 @@
       function renderSequence() {
         const stepCount = state.steps.length || state.cube?.steps?.length || 0;
         els.sequenceGrid.style.setProperty("--step-count", Math.max(stepCount, 1));
+        els.sequenceGrid.classList.toggle("is-quick-edit", state.quickEditMode);
+        els.sequenceGrid.setAttribute("aria-busy", String(state.quickEditSaving));
         const bank = selectedBank();
-        els.sequenceMeta.textContent = bank
+        const sequenceSummary = bank
           ? `${bank.label || `Bank ${bank.index}`} · ${state.tracks.length} Tracks · ${stepCount} Steps`
           : "等待 Cube 数据";
+        els.sequenceMeta.textContent = `${sequenceSummary}${
+          state.quickEditMode ? " · 快速编辑：单击切换 Note" : ""
+        }`;
 
         if (!state.tracks.length || !stepCount) {
           els.sequenceGrid.innerHTML = '<div class="sequence-empty">暂无可用轨道或 Step。</div>';
@@ -967,10 +976,15 @@
             const classes = ["seq-cell"];
             if (note) classes.push("has-note");
             if (selected) classes.push("is-selected");
+            if (state.quickEditCellName === name) classes.push("is-quick-pending");
             const noteLabel = note ? String(note.number) : cell ? "·" : "–";
-            const title = note
-              ? `${name} · Note ${note.number} · Velocity ${note.velocity}`
-              : name;
+            const stateLabel = note
+              ? `Note ${note.number} · Velocity ${note.velocity}`
+              : "无 Note";
+            const actionLabel = state.quickEditMode
+              ? (note ? "单击清除 Note" : "单击写入 Note")
+              : "单击选择 Cell";
+            const title = `${name} · ${stateLabel} · ${actionLabel}`;
             blocks.push(`
               <button class="${classes.join(" ")}" type="button"
                 data-cell-name="${escapeHTML(name)}"
@@ -1123,7 +1137,7 @@
 
       function updateCellEditorState() {
         const cell = state.selectedCell;
-        const disabled = !cell || state.cellSaving || state.busy;
+        const disabled = !cell || state.cellSaving || state.quickEditSaving || state.busy;
         els.noteNumber.disabled = disabled;
         els.noteVelocity.disabled = disabled;
         els.saveCellNote.disabled = disabled;
@@ -1418,6 +1432,70 @@
         renderCellReadout();
       }
 
+      function setQuickEditMode(enabled) {
+        state.quickEditMode = Boolean(enabled);
+        els.quickEditMode.checked = state.quickEditMode;
+        renderSequence();
+        if (state.quickEditMode) {
+          toast("快速编辑已开启：使用 Cell Note 的音高和力度切换单元格");
+        }
+      }
+
+      async function quickToggleCellNote(name) {
+        if (!state.quickEditMode || state.quickEditSaving ||
+          state.cellSaving || state.busy) {
+          return;
+        }
+
+        const cell = state.cells.find((item) => item.name === name);
+        if (!cell) {
+          selectCell(name);
+          showError(`无法快速编辑 ${name}：Cell 数据尚未加载。`);
+          return;
+        }
+
+        let note = null;
+        let stamp = {
+          number: Number(cell.note?.number ?? 60),
+          velocity: Number(cell.note?.velocity ?? 100)
+        };
+        if (!cell.note) {
+          const number = readNoteValue(els.noteNumber, "MIDI 音高");
+          if (number === null) return;
+          const velocity = readNoteValue(els.noteVelocity, "力度");
+          if (velocity === null) return;
+          note = { number, velocity };
+          stamp = { number, velocity };
+        }
+
+        state.quickEditSaving = true;
+        state.quickEditCellName = name;
+        selectCell(name);
+        try {
+          const updated = await api(`/cells/${encodeURIComponent(name)}`, {
+            method: "PATCH",
+            body: { note }
+          });
+          replaceCell(updated);
+          if (state.quickEditMode) {
+            els.noteNumber.value = String(stamp.number);
+            els.noteVelocity.value = String(stamp.velocity);
+          }
+          toast(note
+            ? `${name} 已写入 Note ${stamp.number}`
+            : `${name} 的 Note 已清除`);
+          clearError();
+        } catch (error) {
+          showError(`快速编辑失败：${describeError(error)}`);
+          toast(`快速编辑失败：${describeError(error)}`, "error");
+        } finally {
+          state.quickEditSaving = false;
+          state.quickEditCellName = "";
+          renderSequence();
+          renderCellReadout();
+        }
+      }
+
       function setCellSaving(saving) {
         state.cellSaving = saving;
         updateCellEditorState();
@@ -1446,7 +1524,7 @@
       async function saveCellNote(event) {
         event.preventDefault();
         const cell = state.selectedCell;
-        if (!cell || state.cellSaving || state.busy) return;
+        if (!cell || state.cellSaving || state.quickEditSaving || state.busy) return;
 
         const number = readNoteValue(els.noteNumber, "MIDI 音高");
         if (number === null) return;
@@ -1473,7 +1551,7 @@
 
       async function clearCellNote() {
         const cell = state.selectedCell;
-        if (!cell?.note || state.cellSaving || state.busy) return;
+        if (!cell?.note || state.cellSaving || state.quickEditSaving || state.busy) return;
 
         const cellName = cell.name;
         setCellSaving(true);
@@ -1686,6 +1764,9 @@
         els.trackForm.addEventListener("submit", saveTrack);
         els.trackInstrumentForm.addEventListener("submit", saveTrackInstrument);
         els.trackInstrumentSelect.addEventListener("change", updateTrackInstrumentActionState);
+        els.quickEditMode.addEventListener("change", () => {
+          setQuickEditMode(els.quickEditMode.checked);
+        });
         els.cellForm.addEventListener("submit", saveCellNote);
         els.clearCellNote.addEventListener("click", clearCellNote);
         els.bankForm.addEventListener("submit", saveBank);
@@ -1771,7 +1852,11 @@
           }
           const cellButton = event.target.closest("[data-cell-name]");
           if (cellButton) {
-            selectCell(cellButton.dataset.cellName);
+            if (state.quickEditMode) {
+              quickToggleCellNote(cellButton.dataset.cellName);
+            } else {
+              selectCell(cellButton.dataset.cellName);
+            }
           }
         });
 
