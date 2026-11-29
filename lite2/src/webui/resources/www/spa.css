@@ -1477,6 +1477,14 @@
       text-align: left;
     }
 
+    .step-head.is-current-step {
+      color: var(--accent);
+      border-radius: 7px;
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px rgba(201, 255, 98, 0.34);
+      text-shadow: 0 0 12px rgba(201, 255, 98, 0.45);
+    }
+
     .track-label {
       display: flex;
       min-width: 0;
@@ -1632,6 +1640,35 @@
     }
 
     .seq-cell.is-selected.has-note span {
+      color: var(--accent);
+    }
+
+    .seq-cell.is-current-step {
+      z-index: 1;
+      border-color: rgba(201, 255, 98, 0.72);
+      background:
+        linear-gradient(180deg, rgba(201, 255, 98, 0.13), rgba(201, 255, 98, 0.035)),
+        #131713;
+      box-shadow:
+        inset 0 0 0 1px rgba(201, 255, 98, 0.16),
+        0 0 16px rgba(201, 255, 98, 0.1);
+    }
+
+    .seq-cell.is-current-step::before {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(201, 255, 98, 0.8);
+    }
+
+    .seq-cell.is-current-step::after {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 2px;
+      background: var(--accent);
+      box-shadow: 0 0 9px rgba(201, 255, 98, 0.75);
+      content: "";
+    }
+
+    .seq-cell.is-current-step span {
       color: var(--accent);
     }
 

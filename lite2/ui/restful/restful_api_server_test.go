@@ -627,6 +627,36 @@ func TestSPAIncludesTransportPositions(t *testing.T) {
 	}
 }
 
+func TestSPAIncludesCurrentStepHighlight(t *testing.T) {
+	web, _ := newTestWebServer(t)
+	handler := web.handler()
+
+	script := requireSPAAsset(t, handler, "/spa.js")
+	for _, marker := range []string{
+		"function currentStepIndex()",
+		"function renderCurrentStep()",
+		"state.positions.stepIndex",
+		"is-current-step",
+		`data-step-index="${step.index}"`,
+		"renderCurrentStep();",
+	} {
+		if !strings.Contains(script, marker) {
+			t.Fatalf("SPA script does not contain current step marker %q", marker)
+		}
+	}
+
+	stylesheet := requireSPAAsset(t, handler, "/spa.css")
+	for _, marker := range []string{
+		".step-head.is-current-step",
+		".seq-cell.is-current-step",
+		".seq-cell.is-current-step::after",
+	} {
+		if !strings.Contains(stylesheet, marker) {
+			t.Fatalf("SPA stylesheet does not contain current step marker %q", marker)
+		}
+	}
+}
+
 func TestTransportPositions(t *testing.T) {
 	web, _ := newTestWebServer(t)
 	handler := web.handler()

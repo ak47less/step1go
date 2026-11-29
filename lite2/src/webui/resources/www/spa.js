@@ -662,6 +662,7 @@
           ].forEach((node) => {
             node.textContent = "—";
           });
+          renderCurrentStep();
           return;
         }
 
@@ -685,6 +686,7 @@
           Number.isFinite(stepIndex) && Number.isFinite(stepPosition)
           ? `F ${frame} · STEP ${stepPosition} / #${stepIndex}`
           : "—";
+        renderCurrentStep();
       }
 
       function renderStatus() {
@@ -980,6 +982,7 @@
 
       function renderSequence() {
         const stepCount = state.steps.length || state.cube?.steps?.length || 0;
+        const currentStep = currentStepIndex();
         els.sequenceGrid.style.setProperty("--step-count", Math.max(stepCount, 1));
         els.sequenceGrid.classList.toggle("is-quick-edit", state.quickEditMode);
         els.sequenceGrid.setAttribute("aria-busy", String(state.quickEditSaving));
@@ -999,7 +1002,13 @@
         const cellMap = new Map(state.cells.map((cell) => [cell.name, cell]));
         const blocks = ['<div class="sequence-corner">Tracks / Steps</div>'];
         for (const step of state.steps) {
-          blocks.push(`<div class="step-head">S${pad(step.index + 1)}</div>`);
+          const current = step.index === currentStep;
+          blocks.push(`
+            <div class="step-head${current ? " is-current-step" : ""}"
+              data-step-index="${step.index}"${current ? ' aria-current="step"' : ""}>
+              S${pad(step.index + 1)}
+            </div>
+          `);
         }
 
         state.tracks.forEach((track) => {
@@ -1023,6 +1032,7 @@
             const classes = ["seq-cell"];
             if (note) classes.push("has-note");
             if (selected) classes.push("is-selected");
+            if (step.index === currentStep) classes.push("is-current-step");
             if (state.quickEditCellName === name) classes.push("is-quick-pending");
             const noteLabel = note ? String(note.number) : cell ? "·" : "–";
             const stateLabel = note
@@ -1035,6 +1045,7 @@
             blocks.push(`
               <button class="${classes.join(" ")}" type="button"
                 data-cell-name="${escapeHTML(name)}"
+                data-step-index="${step.index}"
                 aria-label="Cell ${escapeHTML(name)}"
                 title="${escapeHTML(title)}">
                 <span>${escapeHTML(noteLabel)}</span>
@@ -1043,6 +1054,32 @@
           }
         });
         els.sequenceGrid.innerHTML = blocks.join("");
+      }
+
+      function currentStepIndex() {
+        if (!state.positions) return null;
+        const index = Number(state.positions.stepIndex);
+        if (!Number.isInteger(index)) return null;
+        return state.steps.some((step) => step.index === index) ? index : null;
+      }
+
+      function renderCurrentStep() {
+        const currentStep = currentStepIndex();
+        $$(".step-head[data-step-index]", els.sequenceGrid).forEach((head) => {
+          const current = Number(head.dataset.stepIndex) === currentStep;
+          head.classList.toggle("is-current-step", current);
+          if (current) {
+            head.setAttribute("aria-current", "step");
+          } else {
+            head.removeAttribute("aria-current");
+          }
+        });
+        $$(".seq-cell[data-step-index]", els.sequenceGrid).forEach((cell) => {
+          cell.classList.toggle(
+            "is-current-step",
+            Number(cell.dataset.stepIndex) === currentStep
+          );
+        });
       }
 
       function renderTrackEditor() {
