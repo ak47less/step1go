@@ -24,6 +24,11 @@ type fakeController struct {
 	instrumentErr      error
 }
 
+// SetSPB implements [lib.Controller].
+func (inst *fakeController) SetSPB(spb core.StepsPerBeat) error {
+	panic("unimplemented")
+}
+
 // SetBPM implements [lib.Controller].
 func (inst *fakeController) SetBPM(bpm core.BPM) error {
 	panic("unimplemented")
@@ -99,6 +104,18 @@ type fakeView struct {
 
 func (inst *fakeView) IsEngineRunning() bool {
 	return false
+}
+
+func (inst *fakeView) GetSPB() core.StepsPerBeat {
+	return 4
+}
+
+func (inst *fakeView) GetBPM() core.BPM {
+	return 120
+}
+
+func (inst *fakeView) GetFPS() core.FPS {
+	return 30
 }
 
 func (inst *fakeView) GetTrackByName(name lib.TrackName) (*lib.Track, error) {

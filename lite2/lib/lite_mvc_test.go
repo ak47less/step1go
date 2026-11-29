@@ -3,6 +3,8 @@ package lib
 import (
 	"errors"
 	"testing"
+
+	"github.com/ak47less/step1go/lite2/core"
 )
 
 type instrumentSelectionTestView struct {
@@ -11,6 +13,18 @@ type instrumentSelectionTestView struct {
 
 func (inst *instrumentSelectionTestView) IsEngineRunning() bool {
 	return false
+}
+
+func (inst *instrumentSelectionTestView) GetSPB() core.StepsPerBeat {
+	return 4
+}
+
+func (inst *instrumentSelectionTestView) GetBPM() core.BPM {
+	return 120
+}
+
+func (inst *instrumentSelectionTestView) GetFPS() core.FPS {
+	return 30
 }
 
 func (inst *instrumentSelectionTestView) GetTrackByName(name TrackName) (*Track, error) {
