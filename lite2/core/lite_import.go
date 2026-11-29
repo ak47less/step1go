@@ -6,6 +6,12 @@ type Seconds = common.Seconds
 
 type BPM = common.BPM
 
+// 表示帧速率 (FrameRate), 单位是: 帧/秒
+type FPS = float32 // common.FPS
+
+// 表示每一拍包含多少步
+type StepsPerBeat uint
+
 type Tempo = common.Tempo
 
 // MIDI 按键编码, 例如:(value=69,A4,440Hz), (value=60,C4(middle_C),261.6Hz)

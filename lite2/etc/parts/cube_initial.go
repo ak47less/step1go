@@ -21,6 +21,13 @@ func (inst *CubeInitializer) innerOnInit(ac *lib.ApplicationContext) error {
 }
 
 func (inst *CubeInitializer) innerOnCreate() error {
+
+	ac := inst.ac
+	ctr := ac.Controller
+	ctr.SetBPM(90)
+	ctr.SetSPB(4)
+	ctr.SetFPS(25)
+
 	return inst.innerInitTracks()
 }
 

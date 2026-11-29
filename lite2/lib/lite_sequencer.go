@@ -20,7 +20,7 @@ type DefaultSequencer struct {
 
 // GetSequencerContext implements [Sequencer].
 func (inst *DefaultSequencer) GetSequencerContext() *SequencerContext {
-	panic("unimplemented")
+	return inst.context
 }
 
 // GetLifeCycle implements [Life].

@@ -1,9 +1,17 @@
 package lib
 
+import "github.com/ak47less/step1go/lite2/core"
+
 type SessionContext struct {
 	AC *ApplicationContext
 
 	Session Session
+
+	SPB core.StepsPerBeat
+
+	BPM core.BPM
+
+	FPS core.FPS
 }
 
 type Session interface {

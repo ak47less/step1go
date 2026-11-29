@@ -42,12 +42,34 @@ type innerPropertyGetter struct {
 
 // GetFloat32 implements [PropertyGetter].
 func (inst *innerPropertyGetter) GetFloat32(name string, default_values ...float32) float32 {
-	panic("unimplemented")
+	str, ok := inst.innerGetValue(name)
+	if ok {
+		value, err := strconv.ParseFloat(str, 32)
+		inst.innerAddParseError(name, err)
+		if err == nil {
+			return float32(value)
+		}
+	}
+	for _, value := range default_values {
+		return value
+	}
+	return 0
 }
 
 // GetFloat64 implements [PropertyGetter].
 func (inst *innerPropertyGetter) GetFloat64(name string, default_values ...float64) float64 {
-	panic("unimplemented")
+	str, ok := inst.innerGetValue(name)
+	if ok {
+		value, err := strconv.ParseFloat(str, 64)
+		inst.innerAddParseError(name, err)
+		if err == nil {
+			return value
+		}
+	}
+	for _, value := range default_values {
+		return value
+	}
+	return 0
 }
 
 // GetBool implements [PropertyGetter].

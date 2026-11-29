@@ -1,11 +1,21 @@
 package lib
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/ak47less/step1go/lite2/core"
+)
 
 ////////////////////////////////////////////////////////////////////////////////
 
 type View interface {
 	IsEngineRunning() bool
+
+	GetSPB() core.StepsPerBeat
+
+	GetBPM() core.BPM
+
+	GetFPS() core.FPS
 
 	GetTrackByName(name TrackName) (*Track, error)
 
@@ -26,6 +36,12 @@ type Controller interface {
 	Resume() error
 	Record() error
 	Stop() error
+
+	SetSPB(spb core.StepsPerBeat) error
+
+	SetBPM(bpm core.BPM) error
+
+	SetFPS(fps core.FPS) error
 
 	Seek(position *RelativePosition) error
 
@@ -75,6 +91,24 @@ func (inst *MVC) _impl() Life {
 
 type innerView struct {
 	context *ApplicationContext
+}
+
+// GetSPB implements [View].
+func (inst *innerView) GetSPB() core.StepsPerBeat {
+	sc := inst.context.SessionContext
+	return sc.SPB
+}
+
+// GetBPM implements [View].
+func (inst *innerView) GetBPM() core.BPM {
+	sc := inst.context.SessionContext
+	return sc.BPM
+}
+
+// GetFPS implements [View].
+func (inst *innerView) GetFPS() core.FPS {
+	sc := inst.context.SessionContext
+	return sc.FPS
 }
 
 // ListTracks implements [View].
@@ -138,6 +172,85 @@ func (inst *innerView) _impl() View {
 type innerController struct {
 	context *ApplicationContext
 	view    View
+}
+
+func (inst *innerController) innerUpdateStepTimeline(bpm core.BPM, spb core.StepsPerBeat) error {
+
+	tls := &inst.context.EngineContext.Timelines
+	tl_step := tls.Step
+	x := float32(bpm) * float32(spb)
+
+	const (
+		min = 10
+		max = 100000
+	)
+	if x < min {
+		x = min
+	}
+	if x > max {
+		x = max
+	}
+
+	tl_step.Length = 60 / TimeLength(x)
+	return nil
+}
+
+// SetSPB implements [Controller].
+func (inst *innerController) SetSPB(spb core.StepsPerBeat) error {
+
+	const (
+		min = 1
+		max = 100
+	)
+	if spb < min {
+		spb = min
+	}
+	if spb > max {
+		spb = max
+	}
+
+	sc := inst.context.SessionContext
+	sc.SPB = spb
+
+	return inst.innerUpdateStepTimeline(sc.BPM, sc.SPB)
+}
+
+// SetBPM implements [Controller].
+func (inst *innerController) SetBPM(bpm core.BPM) error {
+
+	const (
+		min = 10
+		max = 1024
+	)
+	if bpm < min {
+		bpm = min
+	}
+	if bpm > max {
+		bpm = max
+	}
+
+	sc := inst.context.SessionContext
+	sc.BPM = bpm
+
+	return inst.innerUpdateStepTimeline(sc.BPM, sc.SPB)
+}
+
+// SetFPS implements [Controller].
+func (inst *innerController) SetFPS(fps core.FPS) error {
+
+	const min = 1
+	if fps < min {
+		fps = min
+	}
+
+	tls := &inst.context.EngineContext.Timelines
+	tl := tls.Frame
+	sc := inst.context.SessionContext
+
+	sc.FPS = fps
+	tl.Length = TimeLength(1 / fps)
+
+	return nil
 }
 
 // SelectInstrumentForTrack implements [Controller].

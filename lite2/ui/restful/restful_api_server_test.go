@@ -24,6 +24,16 @@ type fakeController struct {
 	instrumentErr      error
 }
 
+// SetBPM implements [lib.Controller].
+func (inst *fakeController) SetBPM(bpm core.BPM) error {
+	panic("unimplemented")
+}
+
+// SetFPS implements [lib.Controller].
+func (inst *fakeController) SetFPS(fps core.FPS) error {
+	panic("unimplemented")
+}
+
 func (inst *fakeController) StartEngine() error {
 	inst.calls = append(inst.calls, "start_engine")
 	return inst.startErr
