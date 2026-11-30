@@ -2,8 +2,7 @@
 
 按照以下这些要求, 把 go 源代码翻译成 Javascript 的版本:
 
-1. go 源码位于代码库根目录下, 模块全名为 "github.com/ak47less/step1go/lite2";
-
+1. go 源码位于 go.mod 项目根目录下, 模块全名为 "github.com/ak47less/step1go/lite2";
 
 2. 生成的 javascript 代码保存到单个 js 文件中, 位于 "src/port/javascript/lib_step1_lite2.js";
 
@@ -21,3 +20,5 @@
 6. 库中的所有代码 (原生的 Web Audio API 除外), 包括类型|函数|字段等, 其命名按照以下规则:
         对外的公开项, 按大驼峰命名;
         内部的私有项, 按小驼峰命名;
+
+7. 按照 ES6 模块的形式导出库中的各种组件
