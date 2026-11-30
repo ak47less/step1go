@@ -10,9 +10,9 @@ const (
 	ConfiguratorOrderNone ConfiguratorOrder = iota
 
 	ConfiguratorOrderDefault
-	ConfiguratorOrderFinal
-	ConfiguratorOrderCli
 	ConfiguratorOrderLib
+	ConfiguratorOrderCli
+	ConfiguratorOrderFinal
 )
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -30,6 +30,28 @@ type Configuration struct {
 
 	Driver Driver
 }
+
+func (inst *Configuration) SetProperty(name, value string) {
+	if name == "" || value == "" {
+		return
+	}
+	pt := inst.Properties
+	if pt == nil {
+		pt = pt.Init()
+		inst.Properties = pt
+	}
+	pt[name] = value
+}
+
+func (inst *Configuration) GetProperty(name string) string {
+	pt := inst.Properties
+	if pt == nil {
+		return ""
+	}
+	return pt[name]
+}
+
+////////////////////////////////////////////////////////////////////////////////
 
 type Configurator interface {
 	Configure(cfg *Configuration)

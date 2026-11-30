@@ -7,7 +7,7 @@ func UseFinalConfig(cfg *lib.Configuration) {
 	cr := &lib.ConfiguratorRegistration{
 		Name:        "final_config",
 		Description: "",
-		Order:       0,
+		Order:       lib.ConfiguratorOrderFinal,
 	}
 
 	cr.Configurator = new(innerFinalConfig)

@@ -1,5 +1,7 @@
 package lib
 
+import "github.com/ak47less/step1go/common"
+
 ////////////////////////////////////////////////////////////////////////////////
 
 const (
@@ -117,10 +119,14 @@ func (inst *DefaultEventDispatcher) onCreate() error {
 
 func (inst *DefaultEventDispatcher) onFrameClock(e *ClockEvent) error {
 
+	const (
+		f     = "DefaultEventDispatcher: on_frame() [event index:%d unit:%d unit_len:%f realtime:%f thistime:%f ]"
+		level = common.LogLevelTrace
+	)
 	logger := inst.context.Logger
-
-	const f = "DefaultEventDispatcher: on_frame() [event index:%d unit:%d unit_len:%f realtime:%f thistime:%f ]"
-	logger.Info(f, e.Index, e.Unit, e.UnitLength, e.Realtime, e.Thistime)
+	if logger.IsLevelEnabled(level) {
+		logger.Trace(f, e.Index, e.Unit, e.UnitLength, e.Realtime, e.Thistime)
+	}
 
 	return nil
 }

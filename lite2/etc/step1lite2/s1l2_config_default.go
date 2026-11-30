@@ -12,7 +12,7 @@ func UseDefaultConfig(cfg *lib.Configuration) {
 	cr := &lib.ConfiguratorRegistration{
 		Name:        "default_config",
 		Description: "",
-		Order:       0,
+		Order:       lib.ConfiguratorOrderDefault,
 	}
 
 	cr.Configurator = new(innerDefaultConfig)
@@ -46,12 +46,19 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 	cfg.Properties.SetValue("cube.tracks.capacity", "12")
 	cfg.Properties.SetValue("cube.tracks.length", "6")
 
+	cfg.Properties.SetValue("debug.enabled", "1")
+	cfg.Properties.SetValue("debug.log.props", "1")
+
 	cfg.Properties.SetValue("instrument.default.name", "the8bits")
 	cfg.Properties.SetValue("instrument.default.preset", "triangle")
 	cfg.Properties.SetValue("instrument.default.label", "the8bits_triangle")
 
-	cfg.Properties.SetValue("log.level", "info")
-	cfg.Properties.SetValue("log.enabled", "1")
+	cfg.Properties.SetValue("logger.level", "info")
+	cfg.Properties.SetValue("logger.tag", "lite2")
+
+	cfg.Properties.SetValue("server.web.host", "localhost")
+	cfg.Properties.SetValue("server.web.port", "9853")
+	cfg.Properties.SetValue("server.web.enabled", "1")
 
 	// parts
 
@@ -74,6 +81,7 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 
 	cfg.Parts = append(cfg.Parts, parts.CreateVirtualInstrument())
 	cfg.Parts = append(cfg.Parts, parts.NewModuleHolder())
+	cfg.Parts = append(cfg.Parts, parts.NewLoggerInitializer())
 
 }
 

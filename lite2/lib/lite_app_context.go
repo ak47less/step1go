@@ -94,8 +94,9 @@ func (inst *innerApplicationContextFactory) innerApplyAll(cfg *Configuration, ct
 	var err error
 	list := make([]func(ctx *ApplicationContext, cfg *Configuration) error, 0)
 
+	list = append(list, inst.innerApplyProperties1)
 	list = append(list, inst.innerApplyConfigurators)
-	list = append(list, inst.innerApplyProperties)
+	list = append(list, inst.innerApplyProperties2)
 	list = append(list, inst.innerApplyParts)
 	list = append(list, inst.innerInitLifeCycle)
 
@@ -109,8 +110,42 @@ func (inst *innerApplicationContextFactory) innerApplyAll(cfg *Configuration, ct
 	return nil
 }
 
-func (inst *innerApplicationContextFactory) innerApplyProperties(ctx *ApplicationContext, cfg *Configuration) error {
-	ctx.Properties = cfg.Properties
+func (inst *innerApplicationContextFactory) innerApplyProperties1(ctx *ApplicationContext, cfg *Configuration) error {
+
+	// 先把 config 中现有的 props 保存到 context 中
+
+	pt1 := cfg.Properties
+	pt2 := make(core.Properties)
+
+	if pt1 == nil {
+		pt1 = pt1.Init()
+	}
+
+	ctx.Properties = pt1
+	cfg.Properties = pt2
+
+	return nil
+}
+
+func (inst *innerApplicationContextFactory) innerApplyProperties2(ctx *ApplicationContext, cfg *Configuration) error {
+
+	// 混合 config & context 中的 props
+
+	pt1 := cfg.Properties
+	pt2 := ctx.Properties
+	pt3 := make(core.Properties)
+
+	for k, v := range pt1 {
+		pt3[k] = v
+	}
+
+	for k, v := range pt2 {
+		pt3[k] = v
+	}
+
+	ctx.Properties = pt3
+	cfg.Properties = pt3
+
 	return nil
 }
 

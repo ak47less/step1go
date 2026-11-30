@@ -1,9 +1,23 @@
 package main
 
-import "fmt"
+import (
+	"github.com/ak47less/step1go/lite2"
+	"github.com/ak47less/step1go/lite2/webaudioapi/malgo"
+)
 
 func main() {
 
-	fmt.Println("ok")
+	thelib := lite2.GetLib()
+	a := thelib.NewApp()
+	driver := new(malgo.TheMalgoDriver)
+
+	cfg := a.Configure()
+	cfg.Driver = driver
+	cfg.SetProperty("server.web.enabled", "0")
+
+	err := a.Run()
+	if err != nil {
+		panic(err)
+	}
 
 }

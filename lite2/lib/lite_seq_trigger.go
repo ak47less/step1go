@@ -1,6 +1,9 @@
 package lib
 
-import "github.com/ak47less/step1go/lite2/core"
+import (
+	"github.com/ak47less/step1go/common"
+	"github.com/ak47less/step1go/lite2/core"
+)
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -85,6 +88,7 @@ func (inst *innerSequencerTrigger) innerOnStepClock(ce *ClockEvent) error {
 	}
 
 	var coor CellCoordinate
+	is_log_trace_enabled := logger.IsLevelEnabled(common.LogLevelTrace)
 
 	for _, track := range track_list {
 		if track == nil {
@@ -100,7 +104,9 @@ func (inst *innerSequencerTrigger) innerOnStepClock(ce *ClockEvent) error {
 			continue
 		}
 
-		logger.Trace("[on_cube_cell  bank:%d  step:%d  track:%d ]", cell.BankIndex, cell.StepIndex, cell.TrackIndex)
+		if is_log_trace_enabled {
+			logger.Trace("[on_cube_cell  bank:%d  step:%d  track:%d ]", cell.BankIndex, cell.StepIndex, cell.TrackIndex)
+		}
 
 		inst.innerOnCell(cell, step_len, track, real_ap, this_ap)
 	}

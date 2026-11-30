@@ -19,6 +19,10 @@ type ServerLoader struct {
 	context *lib.ApplicationContext
 	config  *lib.Configuration
 	server  *innerWebServer
+
+	enabled bool
+	host    string
+	port    int
 }
 
 // GetLifeCycle implements [lib.Life].
@@ -34,21 +38,32 @@ func (inst *ServerLoader) GetLifeCycle() *lib.LifeCycle {
 func (inst *ServerLoader) innerOnInit(ac *lib.ApplicationContext) error {
 
 	cfg := ac.Configuration
+	pt := ac.Properties.Getter().Required()
 
 	inst.context = ac
 	inst.config = cfg
 
-	return nil
+	inst.enabled = pt.GetBool("server.web.enabled")
+	inst.host = pt.GetString("server.web.host")
+	inst.port = pt.GetInt("server.web.port")
+
+	return pt.Error()
 }
 
 func (inst *ServerLoader) innerOnStart() error {
+
+	web := new(lib.WebServerConfig)
 	cfg := inst.config
-	web := cfg.WebServer
-	if web != nil {
-		if web.Enabled {
-			return inst.innerStartServer(web)
-		}
+	cfg.WebServer = web
+
+	web.Enabled = inst.enabled
+	web.Host = inst.host
+	web.Port = inst.port
+
+	if web.Enabled {
+		return inst.innerStartServer(web)
 	}
+
 	return nil
 }
 
