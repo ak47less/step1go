@@ -27,6 +27,7 @@ type ApplicationContext struct {
 
 	// detail api
 
+	Module            core.ModuleHolder
 	Logger            core.Logger
 	Parts             PartManager
 	LifeManager       LifeManager

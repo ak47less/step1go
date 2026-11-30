@@ -2,6 +2,21 @@ package lib
 
 import "github.com/ak47less/step1go/lite2/core"
 
+////////////////////////////////////////////////////////////////////////////////
+
+type ConfiguratorOrder int
+
+const (
+	ConfiguratorOrderNone ConfiguratorOrder = iota
+
+	ConfiguratorOrderDefault
+	ConfiguratorOrderFinal
+	ConfiguratorOrderCli
+	ConfiguratorOrderLib
+)
+
+////////////////////////////////////////////////////////////////////////////////
+
 type Configuration struct {
 	Properties core.Properties
 
@@ -25,7 +40,7 @@ type ConfiguratorRegistration struct {
 
 	Description string
 
-	Order int
+	Order ConfiguratorOrder
 
 	Configurator Configurator
 }
@@ -37,3 +52,6 @@ type WebServerConfig struct {
 	Host    string
 	Port    int
 }
+
+////////////////////////////////////////////////////////////////////////////////
+// EOF

@@ -100,7 +100,7 @@ func (inst *innerSequencerTrigger) innerOnStepClock(ce *ClockEvent) error {
 			continue
 		}
 
-		logger.Info("[on_cube_cell  bank:%d  step:%d  track:%d ]", cell.BankIndex, cell.StepIndex, cell.TrackIndex)
+		logger.Trace("[on_cube_cell  bank:%d  step:%d  track:%d ]", cell.BankIndex, cell.StepIndex, cell.TrackIndex)
 
 		inst.innerOnCell(cell, step_len, track, real_ap, this_ap)
 	}

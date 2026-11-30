@@ -4,7 +4,6 @@ import "testing"
 
 func TestThisModule(t *testing.T) {
 
-	info := GetModuleInfo()
+	info := GetModule()
 	t.Log(info)
-
 }

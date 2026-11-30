@@ -60,6 +60,8 @@ type Logger interface {
 	SetGate(l LogLevel) Logger
 	SetTag(t string) Logger
 
+	IsLevelEnabled(l LogLevel) bool
+
 	Fatal(fmt string, args ...any) Logger
 	Error(fmt string, args ...any) Logger
 	Warn(fmt string, args ...any) Logger
@@ -72,6 +74,12 @@ type Logger interface {
 
 type DefaultLogger struct {
 	ctx *LogContext
+}
+
+// IsLevelEnabled implements [Logger].
+func (inst *DefaultLogger) IsLevelEnabled(want LogLevel) bool {
+	have := inst.ctx.levelGate
+	return (want >= have)
 }
 
 // SetTag implements [Logger].
@@ -129,7 +137,10 @@ func (inst *DefaultLogger) innerWriteFmt(lv LogLevel, f string, args ...any) Log
 }
 
 func (inst *DefaultLogger) innerWriteRec(rec *LogRecord) Logger {
-	inst.ctx.handler.Handle(rec)
+	en := inst.IsLevelEnabled(rec.Level)
+	if en {
+		inst.ctx.handler.Handle(rec)
+	}
 	return inst
 }
 

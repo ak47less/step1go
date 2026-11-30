@@ -50,13 +50,25 @@ func (inst *Step1Lite2App) innerLoadConfig() *Configuration {
 	return cfg
 }
 
-func (inst *Step1Lite2App) Run() error {
+func (inst *Step1Lite2App) Create() (*Runtime, error) {
 	cfg := inst.Configure()
 	factory := cfg.ApplicationContextFactory
 	ac, err := factory.CreateApplicationContext(cfg)
 	if err != nil {
+		return nil, err
+	}
+	rt := &Runtime{
+		context: ac,
+	}
+	return rt, nil
+}
+
+func (inst *Step1Lite2App) Run() error {
+	rt, err := inst.Create()
+	if err != nil {
 		return err
 	}
-	runner := ac.Runner
-	return runner.Run(ac)
+	return rt.Run()
 }
+
+type Application = Step1Lite2App

@@ -50,6 +50,9 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 	cfg.Properties.SetValue("instrument.default.preset", "triangle")
 	cfg.Properties.SetValue("instrument.default.label", "the8bits_triangle")
 
+	cfg.Properties.SetValue("log.level", "info")
+	cfg.Properties.SetValue("log.enabled", "1")
+
 	// parts
 
 	cfg.Parts = append(cfg.Parts, new(lib.DefaultAppRunner))
@@ -65,10 +68,12 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 	cfg.Parts = append(cfg.Parts, lib.NewClock())
 	cfg.Parts = append(cfg.Parts, lib.NewTransport())
 	cfg.Parts = append(cfg.Parts, lib.NewInstrumentRegistry())
-	cfg.Parts = append(cfg.Parts, parts.CreateVirtualInstrument())
 
 	cfg.Parts = append(cfg.Parts, lib.NewMVC())
 	cfg.Parts = append(cfg.Parts, lib.NewSequencerTrigger())
+
+	cfg.Parts = append(cfg.Parts, parts.CreateVirtualInstrument())
+	cfg.Parts = append(cfg.Parts, parts.NewModuleHolder())
 
 }
 
