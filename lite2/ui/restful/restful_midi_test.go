@@ -73,17 +73,17 @@ func TestMIDIEvents(t *testing.T) {
 		t.Fatalf("dispatched event count = %d, want 3", len(instrument.events))
 	}
 	if event := instrument.events[0]; event.Type != lib.MET_NOTE_ON ||
-		event.Time != -1 || event.Channel != 0 || event.Note == nil ||
-		event.Note.Number != 60 || event.Note.Velocity != 100 {
+		event.Channel != 0 || event.NoteOn == nil ||
+		event.NoteOn.Number != 60 || event.NoteOn.Velocity != 100 {
 		t.Fatalf("unexpected note_on event: %+v", event)
 	}
 	if event := instrument.events[1]; event.Type != lib.MET_NOTE_OFF ||
-		event.Time != 0.5 || event.Channel != 0 || event.Note == nil ||
-		event.Note.Number != 60 || event.Note.Velocity != 0 {
+		event.Channel != 0 || event.NoteOff == nil ||
+		event.NoteOff.Number != 60 || event.NoteOff.Velocity != 0 {
 		t.Fatalf("unexpected note_off event: %+v", event)
 	}
 	if event := instrument.events[2]; event.Type != lib.MET_CC ||
-		event.Time != -1 || event.Channel != 1 || event.CC == nil ||
+		event.Channel != 1 || event.CC == nil ||
 		event.CC.Key != 74 || event.CC.Value != 127 {
 		t.Fatalf("unexpected cc event: %+v", event)
 	}

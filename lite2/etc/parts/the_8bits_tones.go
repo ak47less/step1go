@@ -154,8 +154,9 @@ func (inst *inner8BitsInstrumentFactory) _impl() lib.InstrumentFactory {
 ////////////////////////////////////////////////////////////////////////////////
 
 type inner8BitsInstrumentNoteHolder struct {
-	gain webaudioapi.GainNode
-	osc  webaudioapi.OscillatorNode
+	gain  webaudioapi.GainNode
+	osc   webaudioapi.OscillatorNode
+	audio webaudioapi.AudioContext
 }
 
 func (inst *inner8BitsInstrumentNoteHolder) init(instr *inner8BitsInstrumentImpl, note *lib.MidiNote) {
@@ -185,24 +186,30 @@ func (inst *inner8BitsInstrumentNoteHolder) init(instr *inner8BitsInstrumentImpl
 
 	inst.gain = gain
 	inst.osc = osc
+	inst.audio = audio
 }
 
 func (inst *inner8BitsInstrumentNoteHolder) start() {
-	inst.osc.Start(0)
+	now := inst.audio.GetCurrentTime()
+	inst.osc.Start(now)
 }
 
 func (inst *inner8BitsInstrumentNoteHolder) stop() {
-	inst.osc.Stop(0)
+	now := inst.audio.GetCurrentTime()
+	inst.osc.Stop(now)
 }
 
-func (inst *inner8BitsInstrumentNoteHolder) preload(t1, t2 lib.AbsolutePosition) {
-
-	// todo
+func (inst *inner8BitsInstrumentNoteHolder) preload(t1, t2 webaudioapi.Seconds) {
+	osc := inst.osc
+	osc.Start(t1)
+	osc.Stop(t2)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 type inner8BitsInstrumentImpl struct {
+	context *lib.EngineContext
+
 	out     webaudioapi.GainNode
 	audio   webaudioapi.AudioContext
 	oscType webaudioapi.OscillatorType
@@ -228,7 +235,15 @@ func (inst *inner8BitsInstrumentImpl) innerHandleEventNoteOnOff(e *lib.MidiEvent
 	if inst == nil || e == nil {
 		return nil
 	}
-	note := e.NoteOn
+
+	note1 := e.NoteOn
+	note2 := e.NoteOff
+	note := note1
+	if on {
+		note = note1
+	} else {
+		note = note2
+	}
 	if note == nil {
 		return nil
 	}
@@ -261,14 +276,18 @@ func (inst *inner8BitsInstrumentImpl) innerHandleEventNoteOnOff(e *lib.MidiEvent
 func (inst *inner8BitsInstrumentImpl) innerHandleEventNotePre(e *lib.MidiEvent) error {
 
 	note := e.NotePre
+	engine := inst.context.Engine
 
 	if note == nil {
 		return nil
 	}
 
+	t1 := engine.ToRawSeconds(note.TimeOn)
+	t2 := engine.ToRawSeconds(note.TimeOff)
+
 	holder := new(inner8BitsInstrumentNoteHolder)
 	holder.init(inst, &note.MidiNote)
-	holder.preload(note.TimeOn, note.TimeOff)
+	holder.preload(t1, t2)
 
 	return nil
 }
@@ -305,6 +324,7 @@ func (inst *inner8BitsInstrumentImpl) init(ec *lib.EngineContext) error {
 
 	inst.out = node1
 	inst.audio = audio
+	inst.context = ec
 
 	return nil
 }

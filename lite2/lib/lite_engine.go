@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/ak47less/step1go/lite2/core"
+	"github.com/ak47less/step1go/lite2/webaudioapi"
 )
 
 type Timelines struct {
@@ -57,6 +58,8 @@ type Engine interface {
 
 	GetRawPosition(dst *RelativePosition)
 
+	ToRawSeconds(ap AbsolutePosition) webaudioapi.Seconds
+
 	Start() error
 
 	Stop() error
@@ -68,6 +71,15 @@ type Engine interface {
 
 type DefaultEngine struct {
 	context *EngineContext
+}
+
+// ToRawSeconds implements [Engine].
+func (inst *DefaultEngine) ToRawSeconds(ap AbsolutePosition) webaudioapi.Seconds {
+	var rp RelativePosition
+	tline := inst.context.Timelines.Engine
+	ap.Relative(tline, &rp)
+	sec := rp.Pos
+	return sec
 }
 
 // GetRawPosition implements [Engine].
