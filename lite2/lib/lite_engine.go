@@ -2,7 +2,6 @@ package lib
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/ak47less/step1go/lite2/core"
 	"github.com/ak47less/step1go/lite2/webaudioapi"
@@ -121,11 +120,8 @@ func (inst *DefaultEngine) innerStart() error {
 }
 
 func (inst *DefaultEngine) innerStop() error {
-
 	ec := inst.context
-	ec.Stopping = true
-
-	return nil
+	return ec.AC.Stopper.Stop()
 }
 
 // Start implements [Engine].
@@ -146,16 +142,17 @@ func (inst *DefaultEngine) GetEngineContext() *EngineContext {
 // GetLifeCycle implements [Life].
 func (inst *DefaultEngine) GetLifeCycle() *LifeCycle {
 	lc := &LifeCycle{
-		OnInit:   inst.onInit,
-		OnCreate: inst.onCreate,
-		OnStart:  inst.onStart,
+		OnInit:   inst.innerOnInit,
+		OnCreate: inst.innerOnCreate,
+		OnStart:  inst.innerOnStart,
+		OnResume: inst.innerOnResume,
 		OnLoop:   inst.innerOnLoop,
-		OnStop:   inst.onStop,
+		OnStop:   inst.innerOnStop,
 	}
 	return lc
 }
 
-func (inst *DefaultEngine) onInit(ac *ApplicationContext) error {
+func (inst *DefaultEngine) innerOnInit(ac *ApplicationContext) error {
 
 	ec := ac.EngineContext
 	ec.Engine = inst
@@ -167,39 +164,33 @@ func (inst *DefaultEngine) onInit(ac *ApplicationContext) error {
 	return nil
 }
 
-func (inst *DefaultEngine) onCreate() error {
+func (inst *DefaultEngine) innerOnCreate() error {
 
 	return inst.innerLoadDriver()
 }
 
-func (inst *DefaultEngine) onStart() error {
+func (inst *DefaultEngine) innerOnStart() error {
 	return inst.innerStart()
 }
 
-func (inst *DefaultEngine) onStop() error {
+func (inst *DefaultEngine) innerOnStop() error {
+
+	ec := inst.context
+	ec.Stopped = true
+
 	return inst.innerStop()
+}
+
+func (inst *DefaultEngine) innerOnResume() error {
+
+	ec := inst.context.AC.EngineContext
+	ec.Started = true
+
+	return nil
 }
 
 func (inst *DefaultEngine) innerOnLoop() error {
 
-	const interval = time.Second / 10
-	ec := inst.context.AC.EngineContext
-
-	ec.Started = true
-	defer func() {
-		ec.Stopped = true
-	}()
-
-	for {
-		if ec.Stopping {
-			break
-		}
-		if ec.Stopped {
-			break
-		}
-
-		time.Sleep(interval)
-	}
 	return nil
 }
 

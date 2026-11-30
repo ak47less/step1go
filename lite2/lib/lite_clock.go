@@ -710,7 +710,7 @@ func (inst *innerClockObserverCacheLoader) load(cc *innerClockContext) (*innerCl
 	mu.Lock()
 	defer mu.Unlock()
 
-	logger.Info("load (reload) clock-obs-cache")
+	logger.Debug("load (reload) clock-obs-cache")
 
 	var err error
 	dst := new(innerClockObserverCache)

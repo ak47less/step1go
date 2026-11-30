@@ -60,6 +60,8 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 	cfg.Properties.SetValue("server.web.port", "9853")
 	cfg.Properties.SetValue("server.web.enabled", "1")
 
+	cfg.Properties.SetValue("stopper.wait-loop.enabled", "0")
+
 	// parts
 
 	cfg.Parts = append(cfg.Parts, new(lib.DefaultAppRunner))
@@ -67,21 +69,21 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 	cfg.Parts = append(cfg.Parts, new(lib.DefaultEventDispatcher))
 	cfg.Parts = append(cfg.Parts, new(lib.DefaultSequencer))
 	cfg.Parts = append(cfg.Parts, new(lib.DefaultSession))
-	cfg.Parts = append(cfg.Parts, new(restful.ServerLoader))
-	cfg.Parts = append(cfg.Parts, new(parts.CubeInitializer))
-	cfg.Parts = append(cfg.Parts, new(parts.The8BitsInstrumentProvider))
-
 	cfg.Parts = append(cfg.Parts, lib.NewMixer())
 	cfg.Parts = append(cfg.Parts, lib.NewClock())
 	cfg.Parts = append(cfg.Parts, lib.NewTransport())
 	cfg.Parts = append(cfg.Parts, lib.NewInstrumentRegistry())
-
 	cfg.Parts = append(cfg.Parts, lib.NewMVC())
 	cfg.Parts = append(cfg.Parts, lib.NewSequencerTrigger())
+	cfg.Parts = append(cfg.Parts, lib.NewStopper())
+
+	cfg.Parts = append(cfg.Parts, new(restful.ServerLoader))
 
 	cfg.Parts = append(cfg.Parts, parts.CreateVirtualInstrument())
 	cfg.Parts = append(cfg.Parts, parts.NewModuleHolder())
 	cfg.Parts = append(cfg.Parts, parts.NewLoggerInitializer())
+	cfg.Parts = append(cfg.Parts, new(parts.CubeInitializer))
+	cfg.Parts = append(cfg.Parts, new(parts.The8BitsInstrumentProvider))
 
 }
 

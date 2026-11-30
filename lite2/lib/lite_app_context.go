@@ -39,6 +39,7 @@ type ApplicationContext struct {
 	Clock             Clock
 	InstrumentManager InstrumentManager
 	Mixer             Mixer
+	Stopper           Stopper
 
 	Controller Controller
 	View       View

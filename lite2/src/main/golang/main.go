@@ -13,7 +13,10 @@ func main() {
 
 	cfg := a.Configure()
 	cfg.Driver = driver
+
 	cfg.SetProperty("server.web.enabled", "0")
+	cfg.SetProperty("debug.log.props", "1")
+	cfg.SetProperty("stopper.wait-loop.enabled", "1")
 
 	err := a.Run()
 	if err != nil {
