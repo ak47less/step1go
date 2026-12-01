@@ -76,6 +76,7 @@ func (i *innerDefaultConfig) Configure(cfg *lib.Configuration) {
 	cfg.Parts = append(cfg.Parts, lib.NewMVC())
 	cfg.Parts = append(cfg.Parts, lib.NewSequencerTrigger())
 	cfg.Parts = append(cfg.Parts, lib.NewStopper())
+	cfg.Parts = append(cfg.Parts, lib.NewSectionManager())
 
 	cfg.Parts = append(cfg.Parts, new(restful.ServerLoader))
 

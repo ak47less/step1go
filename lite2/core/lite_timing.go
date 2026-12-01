@@ -41,6 +41,7 @@ const (
 	TimelineTypeStep      // 单步
 	TimelineTypeBar       // 小节
 	TimelineTypeBeat      // 拍子
+	TimelineTypeSection   // 段落
 
 	TimelineTypeMax
 )

@@ -1,8 +1,6 @@
 package lib
 
 import (
-	"fmt"
-
 	"github.com/ak47less/step1go/lite2/core"
 )
 
@@ -20,19 +18,19 @@ type Section struct {
 	// 调式
 	Scale ScaleMode
 
-	// 速度
+	// 速度, (min=10, max=1000)
 	BPM core.BPM
 
 	// 节奏
 	Tempo core.Tempo
 
-	// 每一拍包含几步
+	// 每一拍包含几步,  (min=1, max=32)
 	SPB core.StepsPerBeat
 
-	// 每一拍的时长
+	// 每一拍的时长,  (min=0.001, max=60)
 	UnitBeatLength TimeLength
 
-	// 这个段落的长度, 单位是拍子 (length in beats)
+	// 这个段落的长度, 单位是拍子 (length in beats),  (min=1, max=100000)
 	Length uint
 }
 
@@ -97,13 +95,7 @@ func (inst *innerSectionManager) GetMain() *Section {
 	}
 
 	if m == nil {
-
-		m = new(Section)
-		m2, err := m.Normalize()
-		if err == nil && m2 != nil {
-			m = m2
-		}
-
+		m = inst.innerNewSection()
 		if count > 0 {
 			all[0] = m
 		} else {
@@ -128,12 +120,43 @@ func (inst *innerSectionManager) ListAll() SectionSlice {
 	return inst.items
 }
 
+func (inst *innerSectionManager) innerGetParentTimeline() *Timeline {
+	tls := &inst.ac.EngineContext.Timelines
+	return tls.Document
+}
+
 // Normalize implements [SectionManager].
 func (inst *innerSectionManager) Normalize() error {
 
 	inst.GetMain()
 
-	panic("unimplemented")
+	src := inst.ListAll()
+	dst := make(SectionSlice, 0)
+	parentline := inst.innerGetParentTimeline()
+	var sum_time Seconds = 0
+
+	for _, section := range src {
+		if section == nil {
+			continue
+		}
+
+		section.Timeline.Parent = parentline
+		section.Timeline.Type = core.TimelineTypeSection
+		section.Timeline.Name = "@section"
+
+		se2, err := section.Normalize()
+		if err != nil {
+			return err
+		}
+
+		se2.Timeline.Offset = sum_time
+		sum_time += Seconds(se2.Timeline.Length)
+
+		dst = append(dst, se2)
+	}
+
+	inst.items = dst
+	return nil
 }
 
 func (inst *innerSectionManager) innerOnInit(ac *ApplicationContext) error {
@@ -146,7 +169,27 @@ func (inst *innerSectionManager) innerOnInit(ac *ApplicationContext) error {
 	return nil
 }
 
+func (inst *innerSectionManager) innerNewSection() *Section {
+
+	se := new(Section)
+	parentline := inst.innerGetParentTimeline()
+
+	se.Timeline.Parent = parentline
+	se.Timeline.Type = core.TimelineTypeSection
+	se.Timeline.Name = "@section"
+
+	se2, err := se.Normalize()
+	if err == nil && se2 != nil {
+		se = se2
+	}
+
+	return se
+}
+
 func (inst *innerSectionManager) innerOnCreate() error {
+
+	inst.GetMain()
+
 	return nil
 }
 
@@ -161,7 +204,16 @@ type innerSectionNormalizer struct {
 
 func (inst *innerSectionNormalizer) normalize(src, dst *Section) error {
 
-	return fmt.Errorf(" todo: no impl")
+	// return fmt.Errorf(" todo: no impl")
+
+	return nil
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+func NewSectionManager() SectionManager {
+	sm := new(innerSectionManager)
+	return sm
 }
 
 ////////////////////////////////////////////////////////////////////////////////
