@@ -1,6 +1,9 @@
 package lib
 
 import (
+	"fmt"
+	"math"
+
 	"github.com/ak47less/step1go/lite2/core"
 )
 
@@ -177,6 +180,7 @@ func (inst *innerSectionManager) innerNewSection() *Section {
 	se.Timeline.Parent = parentline
 	se.Timeline.Type = core.TimelineTypeSection
 	se.Timeline.Name = "@section"
+	se.BPM = 90
 
 	se2, err := se.Normalize()
 	if err == nil && se2 != nil {
@@ -204,7 +208,72 @@ type innerSectionNormalizer struct {
 
 func (inst *innerSectionNormalizer) normalize(src, dst *Section) error {
 
-	// return fmt.Errorf(" todo: no impl")
+	if src == nil {
+		return fmt.Errorf("source section is nil")
+	}
+	if dst == nil {
+		return fmt.Errorf("destination section is nil")
+	}
+
+	*dst = *src
+
+	if dst.Scale == "" {
+		dst.Scale = "major"
+	}
+	if dst.Tempo.Upper < 1 || dst.Tempo.Lower < 1 {
+		dst.Tempo.Upper = 4
+		dst.Tempo.Lower = 4
+	}
+	dst.Tone = dst.Tone.Normalize()
+
+	const (
+		minBPM            = core.BPM(10)
+		maxBPM            = core.BPM(1000)
+		minSPB            = core.StepsPerBeat(1)
+		maxSPB            = core.StepsPerBeat(32)
+		minUnitBeatLength = TimeLength(0.001)
+		maxUnitBeatLength = TimeLength(60)
+		minLength         = uint(1)
+		maxLength         = uint(100000)
+	)
+
+	if math.IsNaN(float64(dst.BPM)) {
+		dst.BPM = minBPM
+	} else if dst.BPM < minBPM {
+		dst.BPM = minBPM
+	} else if dst.BPM > maxBPM {
+		dst.BPM = maxBPM
+	}
+
+	if dst.SPB < minSPB {
+		dst.SPB = minSPB
+	} else if dst.SPB > maxSPB {
+		dst.SPB = maxSPB
+	}
+
+	dst.UnitBeatLength = 60.0 / TimeLength(dst.BPM)
+
+	if math.IsNaN(float64(dst.UnitBeatLength)) {
+		dst.UnitBeatLength = minUnitBeatLength
+	} else if dst.UnitBeatLength < minUnitBeatLength {
+		dst.UnitBeatLength = minUnitBeatLength
+	} else if dst.UnitBeatLength > maxUnitBeatLength {
+		dst.UnitBeatLength = maxUnitBeatLength
+	}
+
+	if dst.Length < minLength {
+		dst.Length = minLength
+	} else if dst.Length > maxLength {
+		dst.Length = maxLength
+	}
+
+	if dst.Timeline.Type == core.TimelineTypeMin {
+		dst.Timeline.Type = core.TimelineTypeSection
+	}
+	if dst.Timeline.Name == "" {
+		dst.Timeline.Name = "@section"
+	}
+	dst.Timeline.Length = dst.UnitBeatLength * TimeLength(dst.Length)
 
 	return nil
 }
