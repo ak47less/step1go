@@ -96,13 +96,15 @@ type innerView struct {
 // GetSPB implements [View].
 func (inst *innerView) GetSPB() core.StepsPerBeat {
 	sc := inst.context.SessionContext
-	return sc.SPB
+	main_section := sc.Session.GetMainSection()
+	return main_section.SPB
 }
 
 // GetBPM implements [View].
 func (inst *innerView) GetBPM() core.BPM {
 	sc := inst.context.SessionContext
-	return sc.BPM
+	section := sc.Session.GetMainSection()
+	return section.BPM
 }
 
 // GetFPS implements [View].
@@ -210,9 +212,10 @@ func (inst *innerController) SetSPB(spb core.StepsPerBeat) error {
 	}
 
 	sc := inst.context.SessionContext
-	sc.SPB = spb
+	section := sc.Session.GetMainSection()
+	section.SPB = spb
 
-	return inst.innerUpdateStepTimeline(sc.BPM, sc.SPB)
+	return inst.innerUpdateStepTimeline(section.BPM, section.SPB)
 }
 
 // SetBPM implements [Controller].
@@ -230,9 +233,11 @@ func (inst *innerController) SetBPM(bpm core.BPM) error {
 	}
 
 	sc := inst.context.SessionContext
-	sc.BPM = bpm
+	section := sc.Session.GetMainSection()
 
-	return inst.innerUpdateStepTimeline(sc.BPM, sc.SPB)
+	section.BPM = bpm
+
+	return inst.innerUpdateStepTimeline(section.BPM, section.SPB)
 }
 
 // SetFPS implements [Controller].

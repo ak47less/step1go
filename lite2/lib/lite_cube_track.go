@@ -10,7 +10,19 @@ import (
 
 type TrackIndex uint
 
+type TrackType int
+
 type TrackName string
+
+////////////////////////////////////////////////////////////////////////////////
+
+const (
+	TrackTypeNone TrackType = iota
+
+	TrackTypeAudio
+	TrackTypeMIDI
+	TrackTypeChord
+)
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -22,6 +34,8 @@ type Track struct {
 	Index TrackIndex
 
 	Name TrackName
+
+	Type TrackType
 
 	Label string
 

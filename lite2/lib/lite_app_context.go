@@ -40,6 +40,8 @@ type ApplicationContext struct {
 	InstrumentManager InstrumentManager
 	Mixer             Mixer
 	Stopper           Stopper
+	Sections          SectionManager
+	Chords            ChordManager
 
 	Controller Controller
 	View       View

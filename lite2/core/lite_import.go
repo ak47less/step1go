@@ -12,6 +12,7 @@ type FPS = float32 // common.FPS
 // 表示每一拍包含多少步
 type StepsPerBeat uint
 
+// 表示节奏, 其中: upper表示每小节有几拍(beats_per_bar), lower表示每一拍是几分音符(1/2,1/4,1/8...)
 type Tempo = common.Tempo
 
 // MIDI 按键编码, 例如:(value=69,A4,440Hz), (value=60,C4(middle_C),261.6Hz)

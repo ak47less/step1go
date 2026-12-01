@@ -2,26 +2,50 @@ package lib
 
 import "github.com/ak47less/step1go/lite2/core"
 
+////////////////////////////////////////////////////////////////////////////////
+
+type Session interface {
+	GetSessionContext() *SessionContext
+
+	GetMainSection() *Section
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 type SessionContext struct {
 	AC *ApplicationContext
 
 	Session Session
 
-	SPB core.StepsPerBeat
-
-	BPM core.BPM
-
 	FPS core.FPS
-}
 
-type Session interface {
-	GetSessionContext() *SessionContext
+	MainSection *Section
+
+	Sections SectionManager
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 type DefaultSession struct {
 	context *SessionContext
+}
+
+// GetMainSection implements [Session].
+func (inst *DefaultSession) GetMainSection() *Section {
+
+	ctx := inst.context
+	se := ctx.MainSection
+
+	if se == nil {
+		se = ctx.Sections.GetMain()
+		ctx.MainSection = se
+	}
+
+	if se == nil {
+		panic("MainSection is nil")
+	}
+
+	return se
 }
 
 // GetSessionContext implements [Session].
