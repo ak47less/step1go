@@ -42,6 +42,10 @@ type InstrumentProvider interface {
 	ListRegistrations() []*InstrumentRegistration
 }
 
+type InstrumentInfo interface {
+	GetInstrumentInfo() *InstrumentRegistration
+}
+
 type InstrumentRegistration struct {
 	Selector InstrumentSelector
 

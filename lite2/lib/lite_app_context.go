@@ -42,6 +42,7 @@ type ApplicationContext struct {
 	Stopper           Stopper
 	Sections          SectionManager
 	Chords            ChordManager
+	Tracks            TrackManager
 
 	Controller Controller
 	View       View

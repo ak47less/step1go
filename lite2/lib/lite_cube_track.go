@@ -48,6 +48,8 @@ type Track struct {
 	InstrumentHolder InstrumentHolder
 
 	MixerChannel MixerChannel
+
+	Controller TrackController
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -96,6 +98,44 @@ func (array TrackArray) GetTrack(index int) (*Track, error) {
 		}
 	}
 	return nil, fmt.Errorf("array: track is nil with index(%d)", index)
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+type TrackController interface {
+	SetLabel(label string) error
+
+	Enable(enabled bool) error
+
+	SetSolo(s bool) error
+
+	SetMute(m bool) error
+
+	SetGain(g GainDB) error
+
+	SetOrder(o int) error
+
+	SetChannel(chl core.MidiChannelNum) error
+
+	SetInstrument(ins Instrument) error
+
+	SelectInstrument(ins InstrumentSelector) error
+
+	Remove() error
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+type TrackManager interface {
+	GetTrack(index TrackIndex) (*Track, error)
+
+	List() TrackSlice
+
+	ReloadList() TrackSlice
+
+	Add(like *Track) (*Track, error)
+
+	Remove(index TrackIndex) error
 }
 
 ////////////////////////////////////////////////////////////////////////////////

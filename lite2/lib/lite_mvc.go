@@ -8,6 +8,7 @@ import (
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// 这是引擎的总视图
 type View interface {
 	IsEngineRunning() bool
 
@@ -26,6 +27,7 @@ type View interface {
 	ListInstruments() []*InstrumentSelector
 }
 
+// 这是引擎的总控制器
 type Controller interface {
 	StartEngine() error
 	StopEngine() error

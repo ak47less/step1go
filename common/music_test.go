@@ -1098,9 +1098,9 @@ func TestChordModeAliases(t *testing.T) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// ChordBuilder
+// OlderChordBuilder
 
-func TestChordBuilderBuildTemplate(t *testing.T) {
+func TestOlderChordBuilderBuildTemplate(t *testing.T) {
 
 	cases := []struct {
 		name string
@@ -1156,7 +1156,7 @@ func TestChordBuilderBuildTemplate(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got := new(ChordBuilder).SetMode(c.mode).BuildTemplate()
+			got := new(OlderChordBuilder).SetMode(c.mode).BuildTemplate()
 			if got == nil {
 				t.Fatalf("BuildTemplate(%q) = nil", c.mode)
 			}
@@ -1190,7 +1190,7 @@ func TestChordBuilderBuildTemplate(t *testing.T) {
 	}
 
 	t.Run("default-major", func(t *testing.T) {
-		got := new(ChordBuilder).BuildTemplate()
+		got := new(OlderChordBuilder).BuildTemplate()
 		if got.Mode != ChordModeMaj {
 			t.Errorf("Mode = %q, want %q", got.Mode, ChordModeMaj)
 		}
@@ -1200,16 +1200,16 @@ func TestChordBuilderBuildTemplate(t *testing.T) {
 	})
 
 	t.Run("nil-builder", func(t *testing.T) {
-		var builder *ChordBuilder
+		var builder *OlderChordBuilder
 		got := builder.BuildTemplate()
 		if got == nil || got.Mode != ChordModeMaj || len(got.all) != 3 {
-			t.Errorf("(*ChordBuilder)(nil).BuildTemplate() should build a major triad")
+			t.Errorf("(*OlderChordBuilder)(nil).BuildTemplate() should build a major triad")
 		}
 	})
 
 	t.Run("unknown-mode", func(t *testing.T) {
 		mode := ChordMode("unknown")
-		got := new(ChordBuilder).SetMode(mode).BuildTemplate()
+		got := new(OlderChordBuilder).SetMode(mode).BuildTemplate()
 		if got.Mode != mode {
 			t.Errorf("Mode = %q, want %q", got.Mode, mode)
 		}
@@ -1219,7 +1219,7 @@ func TestChordBuilderBuildTemplate(t *testing.T) {
 	})
 
 	t.Run("fresh-template", func(t *testing.T) {
-		builder := new(ChordBuilder).SetMode(ChordModeMaj7)
+		builder := new(OlderChordBuilder).SetMode(ChordModeMaj7)
 		first := builder.BuildTemplate()
 		second := builder.BuildTemplate()
 		if first == second {
@@ -1231,10 +1231,10 @@ func TestChordBuilderBuildTemplate(t *testing.T) {
 	})
 }
 
-func TestChordBuilderBuildInstance(t *testing.T) {
+func TestOlderChordBuilderBuildInstance(t *testing.T) {
 
 	t.Run("default", func(t *testing.T) {
-		got := new(ChordBuilder).BuildInstance()
+		got := new(OlderChordBuilder).BuildInstance()
 		if got == nil {
 			t.Fatalf("BuildInstance() = nil")
 		}
@@ -1250,7 +1250,7 @@ func TestChordBuilderBuildInstance(t *testing.T) {
 	})
 
 	t.Run("configured", func(t *testing.T) {
-		builder := new(ChordBuilder)
+		builder := new(OlderChordBuilder)
 		if got := builder.SetMode(ChordModeMin7); got != builder {
 			t.Errorf("SetMode() should return the builder")
 		}
@@ -1281,15 +1281,15 @@ func TestChordBuilderBuildInstance(t *testing.T) {
 	})
 
 	t.Run("nil-builder", func(t *testing.T) {
-		var builder *ChordBuilder
+		var builder *OlderChordBuilder
 		got := builder.BuildInstance()
 		if got == nil || got.Template.Mode != ChordModeMaj {
-			t.Errorf("(*ChordBuilder)(nil).BuildInstance() should build a major triad")
+			t.Errorf("(*OlderChordBuilder)(nil).BuildInstance() should build a major triad")
 		}
 	})
 
 	t.Run("fresh-instance", func(t *testing.T) {
-		builder := new(ChordBuilder).SetMode(ChordModeMaj)
+		builder := new(OlderChordBuilder).SetMode(ChordModeMaj)
 		first := builder.BuildInstance()
 		second := builder.BuildInstance()
 		if first == second || first == nil || second == nil {
@@ -1299,7 +1299,7 @@ func TestChordBuilderBuildInstance(t *testing.T) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// ScaleBuilder
+// OlderScaleBuilder
 
 func TestScaleModeValues(t *testing.T) {
 
@@ -1340,7 +1340,7 @@ func TestScaleModeValues(t *testing.T) {
 	}
 }
 
-func TestScaleBuilderBuildTemplate(t *testing.T) {
+func TestOlderScaleBuilderBuildTemplate(t *testing.T) {
 
 	cases := []struct {
 		name string
@@ -1371,7 +1371,7 @@ func TestScaleBuilderBuildTemplate(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got := new(ScaleBuilder).SetMode(c.mode).BuildTemplate()
+			got := new(OlderScaleBuilder).SetMode(c.mode).BuildTemplate()
 			if got == nil {
 				t.Fatalf("BuildTemplate(%q) = nil", c.mode)
 			}
@@ -1406,7 +1406,7 @@ func TestScaleBuilderBuildTemplate(t *testing.T) {
 
 	t.Run("empty-mode", func(t *testing.T) {
 		mode := ScaleModeMock
-		got := new(ScaleBuilder).SetMode(mode).BuildTemplate()
+		got := new(OlderScaleBuilder).SetMode(mode).BuildTemplate()
 		if got.Mode != mode {
 			t.Errorf("Mode = %q, want %q", got.Mode, mode)
 		}
@@ -1417,7 +1417,7 @@ func TestScaleBuilderBuildTemplate(t *testing.T) {
 
 	t.Run("unknown-mode", func(t *testing.T) {
 		mode := ScaleMode("unknown")
-		got := new(ScaleBuilder).SetMode(mode).BuildTemplate()
+		got := new(OlderScaleBuilder).SetMode(mode).BuildTemplate()
 		if got.Mode != mode {
 			t.Errorf("Mode = %q, want %q", got.Mode, mode)
 		}
@@ -1427,15 +1427,15 @@ func TestScaleBuilderBuildTemplate(t *testing.T) {
 	})
 
 	t.Run("nil-builder", func(t *testing.T) {
-		var builder *ScaleBuilder
+		var builder *OlderScaleBuilder
 		got := builder.BuildTemplate()
 		if got == nil || len(got.all) != 7 {
-			t.Errorf("(*ScaleBuilder)(nil).BuildTemplate(major) should build a major scale")
+			t.Errorf("(*OlderScaleBuilder)(nil).BuildTemplate(major) should build a major scale")
 		}
 	})
 
 	t.Run("fresh-template", func(t *testing.T) {
-		builder := new(ScaleBuilder).SetMode(ScaleModeMajor)
+		builder := new(OlderScaleBuilder).SetMode(ScaleModeMajor)
 		first := builder.BuildTemplate()
 		second := builder.BuildTemplate()
 		if first == second {
@@ -1447,9 +1447,9 @@ func TestScaleBuilderBuildTemplate(t *testing.T) {
 	})
 }
 
-func TestScaleBuilderBuildInstance(t *testing.T) {
+func TestOlderScaleBuilderBuildInstance(t *testing.T) {
 
-	builder := new(ScaleBuilder)
+	builder := new(OlderScaleBuilder)
 	if got := builder.SetMode(ScaleModeMajor); got != builder {
 		t.Errorf("SetMode() should return the builder")
 	}
@@ -1484,15 +1484,15 @@ func TestScaleBuilderBuildInstance(t *testing.T) {
 	}
 
 	t.Run("nil-builder", func(t *testing.T) {
-		var builder *ScaleBuilder
+		var builder *OlderScaleBuilder
 		instance := builder.BuildInstance()
 		if instance == nil || instance.Template.Mode != ScaleModeMajor {
-			t.Errorf("(*ScaleBuilder)(nil).BuildInstance() should build a valid instance")
+			t.Errorf("(*OlderScaleBuilder)(nil).BuildInstance() should build a valid instance")
 		}
 	})
 
 	t.Run("fresh-instance", func(t *testing.T) {
-		builder := new(ScaleBuilder).SetMode(ScaleModeMajor).SetPrimary(ToneNumberD)
+		builder := new(OlderScaleBuilder).SetMode(ScaleModeMajor).SetPrimary(ToneNumberD)
 		first := builder.BuildInstance()
 		second := builder.BuildInstance()
 		if first == second || first == nil || second == nil {

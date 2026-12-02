@@ -583,15 +583,15 @@ type ChordInstance struct {
 }
 
 //--------------------------------//
-// ChordBuilder                   //
+// OlderChordBuilder                   //
 //--------------------------------//
 
-type ChordBuilder struct {
+type OlderChordBuilder struct {
 	mode ChordMode
 	root ToneNumber
 }
 
-func (inst *ChordBuilder) BuildTemplate() *ChordTemplate {
+func (inst *OlderChordBuilder) BuildTemplate() *ChordTemplate {
 
 	dst := new(ChordTemplate)
 
@@ -609,7 +609,7 @@ func (inst *ChordBuilder) BuildTemplate() *ChordTemplate {
 	return dst
 }
 
-func (inst *ChordBuilder) BuildInstance() *ChordInstance {
+func (inst *OlderChordBuilder) BuildInstance() *ChordInstance {
 
 	dst := new(ChordInstance)
 	dst.Template = *inst.BuildTemplate()
@@ -624,7 +624,7 @@ func (inst *ChordBuilder) BuildInstance() *ChordInstance {
 }
 
 // SetMode 设置要构建的和弦类型。
-func (inst *ChordBuilder) SetMode(mode ChordMode) *ChordBuilder {
+func (inst *OlderChordBuilder) SetMode(mode ChordMode) *OlderChordBuilder {
 	if inst != nil {
 		inst.mode = mode
 	}
@@ -632,7 +632,7 @@ func (inst *ChordBuilder) SetMode(mode ChordMode) *ChordBuilder {
 }
 
 // SetRoot 设置和弦实例的根音。
-func (inst *ChordBuilder) SetRoot(root ToneNumber) *ChordBuilder {
+func (inst *OlderChordBuilder) SetRoot(root ToneNumber) *OlderChordBuilder {
 	if inst != nil {
 		inst.root = root
 	}
@@ -794,29 +794,29 @@ type ScaleInstance struct {
 }
 
 //--------------------------------//
-// ScaleBuilder                   //
+// OlderScaleBuilder                   //
 //--------------------------------//
 
-type ScaleBuilder struct {
+type OlderScaleBuilder struct {
 	mode    ScaleMode
 	primary ToneNumber
 }
 
-func (inst *ScaleBuilder) SetMode(mode ScaleMode) *ScaleBuilder {
+func (inst *OlderScaleBuilder) SetMode(mode ScaleMode) *OlderScaleBuilder {
 	if inst != nil {
 		inst.mode = mode
 	}
 	return inst
 }
 
-func (inst *ScaleBuilder) SetPrimary(primary ToneNumber) *ScaleBuilder {
+func (inst *OlderScaleBuilder) SetPrimary(primary ToneNumber) *OlderScaleBuilder {
 	if inst != nil {
 		inst.primary = primary
 	}
 	return inst
 }
 
-func (inst *ScaleBuilder) BuildTemplate() *ScaleTemplate {
+func (inst *OlderScaleBuilder) BuildTemplate() *ScaleTemplate {
 
 	dst := new(ScaleTemplate)
 	mode := ScaleModeMajor
@@ -832,7 +832,7 @@ func (inst *ScaleBuilder) BuildTemplate() *ScaleTemplate {
 	return dst
 }
 
-func (inst *ScaleBuilder) BuildInstance() *ScaleInstance {
+func (inst *OlderScaleBuilder) BuildInstance() *ScaleInstance {
 
 	dst := new(ScaleInstance)
 	dst.Template = *inst.BuildTemplate()
