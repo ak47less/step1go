@@ -493,6 +493,7 @@ func (num PitchNumber) GetInfo(dst *PitchInfo) *PitchInfo {
 ////////////////////////////////////////////////////////////////////////////////
 // Chord : 和弦
 
+// [已废弃] 用 ChordPattern (base@ToneFlagBits) 代替
 type ChordMode string
 
 const (
@@ -571,6 +572,7 @@ const (
 	ChordModeMin6p9  = ChordModeM6p9 // 小六九和弦（ChordModeM6p9 的别名）
 )
 
+// [已废弃] 用 Chord (base@ToneFlagBits) 代替
 type ChordTemplate struct {
 	ToneSet
 
@@ -578,168 +580,169 @@ type ChordTemplate struct {
 }
 
 type ChordInstance struct {
-	Template ChordTemplate // 模板
-	Root     Tone          // 根音
+	Prototype Chord         // 原型
+	Elements  []PitchNumber // 构成元素
 }
 
-//--------------------------------//
-// OlderChordBuilder                   //
-//--------------------------------//
+// //--------------------------------//
+// // OlderChordBuilder                   //
+// //--------------------------------//
 
-type OlderChordBuilder struct {
-	mode ChordMode
-	root ToneNumber
-}
+// type OlderChordBuilder struct {
+// 	mode ChordMode
+// 	root ToneNumber
+// }
 
-func (inst *OlderChordBuilder) BuildTemplate() *ChordTemplate {
+// func (inst *OlderChordBuilder) BuildTemplate() *ChordTemplate {
 
-	dst := new(ChordTemplate)
+// 	dst := new(ChordTemplate)
 
-	mode := ChordModeMaj
-	if inst != nil && inst.mode != "" {
-		mode = inst.mode
-	}
+// 	mode := ChordModeMaj
+// 	if inst != nil && inst.mode != "" {
+// 		mode = inst.mode
+// 	}
 
-	dst.Mode = mode
+// 	dst.Mode = mode
 
-	builder := new(ToneSetBuilder)
-	intervals := chordIntervals(mode)
-	dst.ToneSet = *builder.SetPattern(buildIntervalPattern(intervals)).Build(nil)
+// 	builder := new(ToneSetBuilder)
+// 	intervals := chordIntervals(mode)
+// 	dst.ToneSet = *builder.SetPattern(buildIntervalPattern(intervals)).Build(nil)
 
-	return dst
-}
+// 	return dst
+// }
 
-func (inst *OlderChordBuilder) BuildInstance() *ChordInstance {
+// func (inst *OlderChordBuilder) BuildInstance() *ChordInstance {
 
-	dst := new(ChordInstance)
-	dst.Template = *inst.BuildTemplate()
+// 	dst := new(ChordInstance)
+// 	dst.Template = *inst.BuildTemplate()
 
-	var root ToneNumber
-	if inst != nil {
-		root = inst.root
-	}
-	normalizeTone(&dst.Root, root)
+// 	var root ToneNumber
+// 	if inst != nil {
+// 		root = inst.root
+// 	}
+// 	normalizeTone(&dst.Root, root)
 
-	return dst
-}
+// 	return dst
+// }
 
-// SetMode 设置要构建的和弦类型。
-func (inst *OlderChordBuilder) SetMode(mode ChordMode) *OlderChordBuilder {
-	if inst != nil {
-		inst.mode = mode
-	}
-	return inst
-}
+// // SetMode 设置要构建的和弦类型。
+// func (inst *OlderChordBuilder) SetMode(mode ChordMode) *OlderChordBuilder {
+// 	if inst != nil {
+// 		inst.mode = mode
+// 	}
+// 	return inst
+// }
 
-// SetRoot 设置和弦实例的根音。
-func (inst *OlderChordBuilder) SetRoot(root ToneNumber) *OlderChordBuilder {
-	if inst != nil {
-		inst.root = root
-	}
-	return inst
-}
+// // SetRoot 设置和弦实例的根音。
+// func (inst *OlderChordBuilder) SetRoot(root ToneNumber) *OlderChordBuilder {
+// 	if inst != nil {
+// 		inst.root = root
+// 	}
+// 	return inst
+// }
 
-// chordIntervals 返回各和弦相对根音的半音间隔。
-func chordIntervals(mode ChordMode) []int {
-	switch mode {
-	case ChordModeMaj:
-		return []int{0, 4, 7}
-	case ChordModeMin:
-		return []int{0, 3, 7}
-	case ChordModeAug:
-		return []int{0, 4, 8}
-	case ChordModeDim:
-		return []int{0, 3, 6}
-	case ChordModeSus2:
-		return []int{0, 2, 7}
-	case ChordModeSus4:
-		return []int{0, 5, 7}
-	case ChordMode5:
-		return []int{0, 7}
-	case ChordModeM6:
-		return []int{0, 4, 7, 9}
-	case ChordModeMin6:
-		return []int{0, 3, 7, 9}
-	case ChordMode6p9:
-		return []int{0, 4, 7, 9, 14}
-	case ChordModeM6p9:
-		return []int{0, 3, 7, 9, 14}
-	case ChordModeAdd9:
-		return []int{0, 4, 7, 14}
-	case ChordModeMinAdd9:
-		return []int{0, 3, 7, 14}
-	case ChordModeMaj7:
-		return []int{0, 4, 7, 11}
-	case ChordModeMin7:
-		return []int{0, 3, 7, 10}
-	case ChordMode7:
-		return []int{0, 4, 7, 10}
-	case ChordModeM7b5:
-		return []int{0, 3, 6, 10}
-	case ChordModeDim7:
-		return []int{0, 3, 6, 9}
-	case ChordModePM7:
-		return []int{0, 4, 8, 11}
-	case ChordModeP7:
-		return []int{0, 4, 8, 10}
-	case ChordMode7sus4:
-		return []int{0, 5, 7, 10}
-	case ChordMode7b5:
-		return []int{0, 4, 6, 10}
-	case ChordModeMinMaj7:
-		return []int{0, 3, 7, 11}
-	case ChordModeM7s5:
-		return []int{0, 4, 8, 11}
-	case ChordMode7s5:
-		return []int{0, 4, 8, 10}
-	case ChordMode7b9:
-		return []int{0, 4, 7, 10, 13}
-	case ChordMode7s9:
-		return []int{0, 4, 7, 10, 15}
-	case ChordMode9:
-		return []int{0, 4, 7, 10, 14}
-	case ChordModeMaj9:
-		return []int{0, 4, 7, 11, 14}
-	case ChordModeMin9:
-		return []int{0, 3, 7, 10, 14}
-	case ChordModeM9s5:
-		return []int{0, 4, 8, 10, 14}
-	case ChordModeMinMaj9:
-		return []int{0, 3, 7, 11, 14}
-	case ChordMode9b5:
-		return []int{0, 4, 6, 10, 14}
-	case ChordMode9sus4:
-		return []int{0, 5, 7, 10, 14}
-	case ChordMode11:
-		return []int{0, 4, 7, 10, 14, 17}
-	case ChordModeMin11:
-		return []int{0, 3, 7, 10, 14, 17}
-	case ChordModeMaj11:
-		return []int{0, 4, 7, 11, 14, 17}
-	case ChordMode7s11:
-		return []int{0, 4, 7, 10, 18}
-	case ChordMode9s11:
-		return []int{0, 4, 7, 10, 14, 18}
-	case ChordModeM7s11:
-		return []int{0, 4, 7, 11, 18}
-	case ChordMode13:
-		return []int{0, 4, 7, 10, 14, 21}
-	case ChordModeMaj13:
-		return []int{0, 4, 7, 11, 14, 21}
-	case ChordModeMin13:
-		return []int{0, 3, 7, 10, 14, 21}
-	case ChordMode13sus4:
-		return []int{0, 5, 7, 10, 14, 21}
-	case ChordMode7b13:
-		return []int{0, 4, 7, 10, 20}
-	default:
-		return nil
-	}
-}
+// // chordIntervals 返回各和弦相对根音的半音间隔。
+// func chordIntervals(mode ChordMode) []int {
+// 	switch mode {
+// 	case ChordModeMaj:
+// 		return []int{0, 4, 7}
+// 	case ChordModeMin:
+// 		return []int{0, 3, 7}
+// 	case ChordModeAug:
+// 		return []int{0, 4, 8}
+// 	case ChordModeDim:
+// 		return []int{0, 3, 6}
+// 	case ChordModeSus2:
+// 		return []int{0, 2, 7}
+// 	case ChordModeSus4:
+// 		return []int{0, 5, 7}
+// 	case ChordMode5:
+// 		return []int{0, 7}
+// 	case ChordModeM6:
+// 		return []int{0, 4, 7, 9}
+// 	case ChordModeMin6:
+// 		return []int{0, 3, 7, 9}
+// 	case ChordMode6p9:
+// 		return []int{0, 4, 7, 9, 14}
+// 	case ChordModeM6p9:
+// 		return []int{0, 3, 7, 9, 14}
+// 	case ChordModeAdd9:
+// 		return []int{0, 4, 7, 14}
+// 	case ChordModeMinAdd9:
+// 		return []int{0, 3, 7, 14}
+// 	case ChordModeMaj7:
+// 		return []int{0, 4, 7, 11}
+// 	case ChordModeMin7:
+// 		return []int{0, 3, 7, 10}
+// 	case ChordMode7:
+// 		return []int{0, 4, 7, 10}
+// 	case ChordModeM7b5:
+// 		return []int{0, 3, 6, 10}
+// 	case ChordModeDim7:
+// 		return []int{0, 3, 6, 9}
+// 	case ChordModePM7:
+// 		return []int{0, 4, 8, 11}
+// 	case ChordModeP7:
+// 		return []int{0, 4, 8, 10}
+// 	case ChordMode7sus4:
+// 		return []int{0, 5, 7, 10}
+// 	case ChordMode7b5:
+// 		return []int{0, 4, 6, 10}
+// 	case ChordModeMinMaj7:
+// 		return []int{0, 3, 7, 11}
+// 	case ChordModeM7s5:
+// 		return []int{0, 4, 8, 11}
+// 	case ChordMode7s5:
+// 		return []int{0, 4, 8, 10}
+// 	case ChordMode7b9:
+// 		return []int{0, 4, 7, 10, 13}
+// 	case ChordMode7s9:
+// 		return []int{0, 4, 7, 10, 15}
+// 	case ChordMode9:
+// 		return []int{0, 4, 7, 10, 14}
+// 	case ChordModeMaj9:
+// 		return []int{0, 4, 7, 11, 14}
+// 	case ChordModeMin9:
+// 		return []int{0, 3, 7, 10, 14}
+// 	case ChordModeM9s5:
+// 		return []int{0, 4, 8, 10, 14}
+// 	case ChordModeMinMaj9:
+// 		return []int{0, 3, 7, 11, 14}
+// 	case ChordMode9b5:
+// 		return []int{0, 4, 6, 10, 14}
+// 	case ChordMode9sus4:
+// 		return []int{0, 5, 7, 10, 14}
+// 	case ChordMode11:
+// 		return []int{0, 4, 7, 10, 14, 17}
+// 	case ChordModeMin11:
+// 		return []int{0, 3, 7, 10, 14, 17}
+// 	case ChordModeMaj11:
+// 		return []int{0, 4, 7, 11, 14, 17}
+// 	case ChordMode7s11:
+// 		return []int{0, 4, 7, 10, 18}
+// 	case ChordMode9s11:
+// 		return []int{0, 4, 7, 10, 14, 18}
+// 	case ChordModeM7s11:
+// 		return []int{0, 4, 7, 11, 18}
+// 	case ChordMode13:
+// 		return []int{0, 4, 7, 10, 14, 21}
+// 	case ChordModeMaj13:
+// 		return []int{0, 4, 7, 11, 14, 21}
+// 	case ChordModeMin13:
+// 		return []int{0, 3, 7, 10, 14, 21}
+// 	case ChordMode13sus4:
+// 		return []int{0, 5, 7, 10, 14, 21}
+// 	case ChordMode7b13:
+// 		return []int{0, 4, 7, 10, 20}
+// 	default:
+// 		return nil
+// 	}
+// }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Scale : 调式
 
+// [已废弃] 用 ScalePattern (base@ToneFlagBits) 代替;
 // 表示调式
 type ScaleMode string
 
@@ -782,6 +785,7 @@ const (
 	ScaleModeChromatic  ScaleMode = "chromatic"   // 半音阶
 )
 
+// [已废弃] 用 Scale (base@ToneFlagBits) 代替
 type ScaleTemplate struct {
 	ToneSet
 
@@ -789,133 +793,135 @@ type ScaleTemplate struct {
 }
 
 type ScaleInstance struct {
-	Template ScaleTemplate // 模板
-	Primary  Tone          // 基调 (主音)
+	Prototype Scale
+	Elements  []PitchNumber
 }
 
-//--------------------------------//
-// OlderScaleBuilder                   //
-//--------------------------------//
+////////////////////////////////////////////////////////////////////////////////
 
-type OlderScaleBuilder struct {
-	mode    ScaleMode
-	primary ToneNumber
-}
+// //--------------------------------//
+// // OlderScaleBuilder                   //
+// //--------------------------------//
 
-func (inst *OlderScaleBuilder) SetMode(mode ScaleMode) *OlderScaleBuilder {
-	if inst != nil {
-		inst.mode = mode
-	}
-	return inst
-}
+// type OlderScaleBuilder struct {
+// 	mode    ScaleMode
+// 	primary ToneNumber
+// }
 
-func (inst *OlderScaleBuilder) SetPrimary(primary ToneNumber) *OlderScaleBuilder {
-	if inst != nil {
-		inst.primary = primary
-	}
-	return inst
-}
+// func (inst *OlderScaleBuilder) SetMode(mode ScaleMode) *OlderScaleBuilder {
+// 	if inst != nil {
+// 		inst.mode = mode
+// 	}
+// 	return inst
+// }
 
-func (inst *OlderScaleBuilder) BuildTemplate() *ScaleTemplate {
+// func (inst *OlderScaleBuilder) SetPrimary(primary ToneNumber) *OlderScaleBuilder {
+// 	if inst != nil {
+// 		inst.primary = primary
+// 	}
+// 	return inst
+// }
 
-	dst := new(ScaleTemplate)
-	mode := ScaleModeMajor
-	if inst != nil && inst.mode != "" {
-		mode = inst.mode
-	}
-	dst.Mode = mode
+// func (inst *OlderScaleBuilder) BuildTemplate() *ScaleTemplate {
 
-	builder := new(ToneSetBuilder)
-	pattern := buildScalePattern(mode)
-	dst.ToneSet = *builder.SetPattern(pattern).Build(nil)
+// 	dst := new(ScaleTemplate)
+// 	mode := ScaleModeMajor
+// 	if inst != nil && inst.mode != "" {
+// 		mode = inst.mode
+// 	}
+// 	dst.Mode = mode
 
-	return dst
-}
+// 	builder := new(ToneSetBuilder)
+// 	pattern := buildScalePattern(mode)
+// 	dst.ToneSet = *builder.SetPattern(pattern).Build(nil)
 
-func (inst *OlderScaleBuilder) BuildInstance() *ScaleInstance {
+// 	return dst
+// }
 
-	dst := new(ScaleInstance)
-	dst.Template = *inst.BuildTemplate()
+// func (inst *OlderScaleBuilder) BuildInstance() *ScaleInstance {
 
-	var primary ToneNumber
-	if inst != nil {
-		primary = inst.primary
-	}
-	normalizeTone(&dst.Primary, primary)
+// 	dst := new(ScaleInstance)
+// 	dst.Template = *inst.BuildTemplate()
 
-	return dst
-}
+// 	var primary ToneNumber
+// 	if inst != nil {
+// 		primary = inst.primary
+// 	}
+// 	normalizeTone(&dst.Primary, primary)
 
-// normalizeTone 使用音级值初始化一个以自身为基准的音。
-func normalizeTone(dst *Tone, number ToneNumber) {
-	dst.Number = number
-	dst.Name = number.Name()
-	dst.Offset = 0
-	dst.Base = dst
-}
+// 	return dst
+// }
 
-// scaleIntervals 返回各调式相对主音的半音间隔。
-func scaleIntervals(mode ScaleMode) []int {
-	switch mode {
-	case ScaleModeMajor, ScaleModeNaturalMajor:
-		return []int{0, 2, 4, 5, 7, 9, 11}
-	case ScaleModeMinor, ScaleModeNaturalMinor:
-		return []int{0, 2, 3, 5, 7, 8, 10}
-	case ScaleModeHarmonicMinor:
-		return []int{0, 2, 3, 5, 7, 8, 11}
-	case ScaleModeMelodicMinor:
-		return []int{0, 2, 3, 5, 7, 9, 11}
-	case ScaleModeIonian:
-		return []int{0, 2, 4, 5, 7, 9, 11}
-	case ScaleModeDorian:
-		return []int{0, 2, 3, 5, 7, 9, 10}
-	case ScaleModePhrygian:
-		return []int{0, 1, 3, 5, 7, 8, 10}
-	case ScaleModeLydian:
-		return []int{0, 2, 4, 6, 7, 9, 11}
-	case ScaleModeMixolydian:
-		return []int{0, 2, 4, 5, 7, 9, 10}
-	case ScaleModeAeolian:
-		return []int{0, 2, 3, 5, 7, 8, 10}
-	case ScaleModeLocrian:
-		return []int{0, 1, 3, 5, 6, 8, 10}
-	case ScaleModePentatonic, ScaleModeMajorPentatonic:
-		return []int{0, 2, 4, 7, 9}
-	case ScaleModeMinorPentatonic:
-		return []int{0, 3, 5, 7, 10}
-	case ScaleModeBlues:
-		return []int{0, 3, 5, 6, 7, 10}
-	case ScaleModeMajorBlues:
-		return []int{0, 2, 3, 4, 7, 9}
-	case ScaleModeWholeTone:
-		return []int{0, 2, 4, 6, 8, 10}
-	case ScaleModeChromatic:
-		return []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}
-	default:
-		return nil
-	}
-}
+// // normalizeTone 使用音级值初始化一个以自身为基准的音。
+// func normalizeTone(dst *Tone, number ToneNumber) {
+// 	dst.Number = number
+// 	dst.Name = number.Name()
+// 	dst.Offset = 0
+// 	dst.Base = dst
+// }
 
-// buildScalePattern 将半音间隔转换成 ToneSetBuilder 使用的点位模式。
-func buildScalePattern(mode ScaleMode) string {
-	return buildIntervalPattern(scaleIntervals(mode))
-}
+// // scaleIntervals 返回各调式相对主音的半音间隔。
+// func scaleIntervals(mode ScaleMode) []int {
+// 	switch mode {
+// 	case ScaleModeMajor, ScaleModeNaturalMajor:
+// 		return []int{0, 2, 4, 5, 7, 9, 11}
+// 	case ScaleModeMinor, ScaleModeNaturalMinor:
+// 		return []int{0, 2, 3, 5, 7, 8, 10}
+// 	case ScaleModeHarmonicMinor:
+// 		return []int{0, 2, 3, 5, 7, 8, 11}
+// 	case ScaleModeMelodicMinor:
+// 		return []int{0, 2, 3, 5, 7, 9, 11}
+// 	case ScaleModeIonian:
+// 		return []int{0, 2, 4, 5, 7, 9, 11}
+// 	case ScaleModeDorian:
+// 		return []int{0, 2, 3, 5, 7, 9, 10}
+// 	case ScaleModePhrygian:
+// 		return []int{0, 1, 3, 5, 7, 8, 10}
+// 	case ScaleModeLydian:
+// 		return []int{0, 2, 4, 6, 7, 9, 11}
+// 	case ScaleModeMixolydian:
+// 		return []int{0, 2, 4, 5, 7, 9, 10}
+// 	case ScaleModeAeolian:
+// 		return []int{0, 2, 3, 5, 7, 8, 10}
+// 	case ScaleModeLocrian:
+// 		return []int{0, 1, 3, 5, 6, 8, 10}
+// 	case ScaleModePentatonic, ScaleModeMajorPentatonic:
+// 		return []int{0, 2, 4, 7, 9}
+// 	case ScaleModeMinorPentatonic:
+// 		return []int{0, 3, 5, 7, 10}
+// 	case ScaleModeBlues:
+// 		return []int{0, 3, 5, 6, 7, 10}
+// 	case ScaleModeMajorBlues:
+// 		return []int{0, 2, 3, 4, 7, 9}
+// 	case ScaleModeWholeTone:
+// 		return []int{0, 2, 4, 6, 8, 10}
+// 	case ScaleModeChromatic:
+// 		return []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}
+// 	default:
+// 		return nil
+// 	}
+// }
 
-// buildIntervalPattern 将半音间隔转换成 ToneSetBuilder 使用的点位模式。
-func buildIntervalPattern(intervals []int) string {
-	if len(intervals) == 0 {
-		return ""
-	}
+// // buildScalePattern 将半音间隔转换成 ToneSetBuilder 使用的点位模式。
+// func buildScalePattern(mode ScaleMode) string {
+// 	return buildIntervalPattern(scaleIntervals(mode))
+// }
 
-	pattern := make([]rune, intervals[len(intervals)-1]+1)
-	for i := range pattern {
-		pattern[i] = '.'
-	}
-	for i, interval := range intervals {
-		pattern[interval] = rune('a' + i)
-	}
-	return string(pattern)
-}
+// // buildIntervalPattern 将半音间隔转换成 ToneSetBuilder 使用的点位模式。
+// func buildIntervalPattern(intervals []int) string {
+// 	if len(intervals) == 0 {
+// 		return ""
+// 	}
+
+// 	pattern := make([]rune, intervals[len(intervals)-1]+1)
+// 	for i := range pattern {
+// 		pattern[i] = '.'
+// 	}
+// 	for i, interval := range intervals {
+// 		pattern[interval] = rune('a' + i)
+// 	}
+// 	return string(pattern)
+// }
 
 ////////////////////////////////////////////////////////////////////////////////
 // note
@@ -930,7 +936,7 @@ type SpeedGetter interface {
 }
 
 type ScaleGetter interface {
-	GetScale() ScaleMode
+	GetScale() Scale
 }
 
 type TempoGetter interface {
@@ -938,15 +944,17 @@ type TempoGetter interface {
 }
 
 type ToneGetter interface {
-	GetTone() ToneName
+	GetTone() ToneNumber
 }
 
-type MusicProfile interface {
+type MusicContext interface {
 	SpeedGetter
 	ScaleGetter
 	TempoGetter
 	ToneGetter
 }
+
+type MusicProfile = MusicContext
 
 ////////////////////////////////////////////////////////////////////////////////
 // EOF

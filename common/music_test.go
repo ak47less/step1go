@@ -1100,406 +1100,406 @@ func TestChordModeAliases(t *testing.T) {
 ////////////////////////////////////////////////////////////////////////////////
 // OlderChordBuilder
 
-func TestOlderChordBuilderBuildTemplate(t *testing.T) {
+// func TestOlderChordBuilderBuildTemplate(t *testing.T) {
 
-	cases := []struct {
-		name string
-		mode ChordMode
-		want []int
-	}{
-		{name: "major", mode: ChordModeMaj, want: []int{0, 4, 7}},
-		{name: "minor", mode: ChordModeMin, want: []int{0, 3, 7}},
-		{name: "augmented", mode: ChordModeAug, want: []int{0, 4, 8}},
-		{name: "diminished", mode: ChordModeDim, want: []int{0, 3, 6}},
-		{name: "sus2", mode: ChordModeSus2, want: []int{0, 2, 7}},
-		{name: "sus4", mode: ChordModeSus4, want: []int{0, 5, 7}},
-		{name: "power", mode: ChordMode5, want: []int{0, 7}},
-		{name: "major-6", mode: ChordModeM6, want: []int{0, 4, 7, 9}},
-		{name: "minor-6", mode: ChordModeMin6, want: []int{0, 3, 7, 9}},
-		{name: "6-9", mode: ChordMode6p9, want: []int{0, 4, 7, 9, 14}},
-		{name: "minor-6-9", mode: ChordModeM6p9, want: []int{0, 3, 7, 9, 14}},
-		{name: "add9", mode: ChordModeAdd9, want: []int{0, 4, 7, 14}},
-		{name: "minor-add9", mode: ChordModeMinAdd9, want: []int{0, 3, 7, 14}},
-		{name: "major-7", mode: ChordModeMaj7, want: []int{0, 4, 7, 11}},
-		{name: "minor-7", mode: ChordModeMin7, want: []int{0, 3, 7, 10}},
-		{name: "dominant-7", mode: ChordMode7, want: []int{0, 4, 7, 10}},
-		{name: "half-diminished-7", mode: ChordModeM7b5, want: []int{0, 3, 6, 10}},
-		{name: "diminished-7", mode: ChordModeDim7, want: []int{0, 3, 6, 9}},
-		{name: "augmented-major-7", mode: ChordModePM7, want: []int{0, 4, 8, 11}},
-		{name: "augmented-7", mode: ChordModeP7, want: []int{0, 4, 8, 10}},
-		{name: "7sus4", mode: ChordMode7sus4, want: []int{0, 5, 7, 10}},
-		{name: "7b5", mode: ChordMode7b5, want: []int{0, 4, 6, 10}},
-		{name: "minor-major-7", mode: ChordModeMinMaj7, want: []int{0, 3, 7, 11}},
-		{name: "major-7-sharp-5", mode: ChordModeM7s5, want: []int{0, 4, 8, 11}},
-		{name: "7-sharp-5", mode: ChordMode7s5, want: []int{0, 4, 8, 10}},
-		{name: "7-flat-9", mode: ChordMode7b9, want: []int{0, 4, 7, 10, 13}},
-		{name: "7-sharp-9", mode: ChordMode7s9, want: []int{0, 4, 7, 10, 15}},
-		{name: "9", mode: ChordMode9, want: []int{0, 4, 7, 10, 14}},
-		{name: "major-9", mode: ChordModeMaj9, want: []int{0, 4, 7, 11, 14}},
-		{name: "minor-9", mode: ChordModeMin9, want: []int{0, 3, 7, 10, 14}},
-		{name: "9-sharp-5", mode: ChordModeM9s5, want: []int{0, 4, 8, 10, 14}},
-		{name: "minor-major-9", mode: ChordModeMinMaj9, want: []int{0, 3, 7, 11, 14}},
-		{name: "9-flat-5", mode: ChordMode9b5, want: []int{0, 4, 6, 10, 14}},
-		{name: "9sus4", mode: ChordMode9sus4, want: []int{0, 5, 7, 10, 14}},
-		{name: "11", mode: ChordMode11, want: []int{0, 4, 7, 10, 14, 17}},
-		{name: "minor-11", mode: ChordModeMin11, want: []int{0, 3, 7, 10, 14, 17}},
-		{name: "major-11", mode: ChordModeMaj11, want: []int{0, 4, 7, 11, 14, 17}},
-		{name: "7-sharp-11", mode: ChordMode7s11, want: []int{0, 4, 7, 10, 18}},
-		{name: "9-sharp-11", mode: ChordMode9s11, want: []int{0, 4, 7, 10, 14, 18}},
-		{name: "major-7-sharp-11", mode: ChordModeM7s11, want: []int{0, 4, 7, 11, 18}},
-		{name: "13", mode: ChordMode13, want: []int{0, 4, 7, 10, 14, 21}},
-		{name: "major-13", mode: ChordModeMaj13, want: []int{0, 4, 7, 11, 14, 21}},
-		{name: "minor-13", mode: ChordModeMin13, want: []int{0, 3, 7, 10, 14, 21}},
-		{name: "13sus4", mode: ChordMode13sus4, want: []int{0, 5, 7, 10, 14, 21}},
-		{name: "7-flat-13", mode: ChordMode7b13, want: []int{0, 4, 7, 10, 20}},
-	}
+// 	cases := []struct {
+// 		name string
+// 		mode ChordMode
+// 		want []int
+// 	}{
+// 		{name: "major", mode: ChordModeMaj, want: []int{0, 4, 7}},
+// 		{name: "minor", mode: ChordModeMin, want: []int{0, 3, 7}},
+// 		{name: "augmented", mode: ChordModeAug, want: []int{0, 4, 8}},
+// 		{name: "diminished", mode: ChordModeDim, want: []int{0, 3, 6}},
+// 		{name: "sus2", mode: ChordModeSus2, want: []int{0, 2, 7}},
+// 		{name: "sus4", mode: ChordModeSus4, want: []int{0, 5, 7}},
+// 		{name: "power", mode: ChordMode5, want: []int{0, 7}},
+// 		{name: "major-6", mode: ChordModeM6, want: []int{0, 4, 7, 9}},
+// 		{name: "minor-6", mode: ChordModeMin6, want: []int{0, 3, 7, 9}},
+// 		{name: "6-9", mode: ChordMode6p9, want: []int{0, 4, 7, 9, 14}},
+// 		{name: "minor-6-9", mode: ChordModeM6p9, want: []int{0, 3, 7, 9, 14}},
+// 		{name: "add9", mode: ChordModeAdd9, want: []int{0, 4, 7, 14}},
+// 		{name: "minor-add9", mode: ChordModeMinAdd9, want: []int{0, 3, 7, 14}},
+// 		{name: "major-7", mode: ChordModeMaj7, want: []int{0, 4, 7, 11}},
+// 		{name: "minor-7", mode: ChordModeMin7, want: []int{0, 3, 7, 10}},
+// 		{name: "dominant-7", mode: ChordMode7, want: []int{0, 4, 7, 10}},
+// 		{name: "half-diminished-7", mode: ChordModeM7b5, want: []int{0, 3, 6, 10}},
+// 		{name: "diminished-7", mode: ChordModeDim7, want: []int{0, 3, 6, 9}},
+// 		{name: "augmented-major-7", mode: ChordModePM7, want: []int{0, 4, 8, 11}},
+// 		{name: "augmented-7", mode: ChordModeP7, want: []int{0, 4, 8, 10}},
+// 		{name: "7sus4", mode: ChordMode7sus4, want: []int{0, 5, 7, 10}},
+// 		{name: "7b5", mode: ChordMode7b5, want: []int{0, 4, 6, 10}},
+// 		{name: "minor-major-7", mode: ChordModeMinMaj7, want: []int{0, 3, 7, 11}},
+// 		{name: "major-7-sharp-5", mode: ChordModeM7s5, want: []int{0, 4, 8, 11}},
+// 		{name: "7-sharp-5", mode: ChordMode7s5, want: []int{0, 4, 8, 10}},
+// 		{name: "7-flat-9", mode: ChordMode7b9, want: []int{0, 4, 7, 10, 13}},
+// 		{name: "7-sharp-9", mode: ChordMode7s9, want: []int{0, 4, 7, 10, 15}},
+// 		{name: "9", mode: ChordMode9, want: []int{0, 4, 7, 10, 14}},
+// 		{name: "major-9", mode: ChordModeMaj9, want: []int{0, 4, 7, 11, 14}},
+// 		{name: "minor-9", mode: ChordModeMin9, want: []int{0, 3, 7, 10, 14}},
+// 		{name: "9-sharp-5", mode: ChordModeM9s5, want: []int{0, 4, 8, 10, 14}},
+// 		{name: "minor-major-9", mode: ChordModeMinMaj9, want: []int{0, 3, 7, 11, 14}},
+// 		{name: "9-flat-5", mode: ChordMode9b5, want: []int{0, 4, 6, 10, 14}},
+// 		{name: "9sus4", mode: ChordMode9sus4, want: []int{0, 5, 7, 10, 14}},
+// 		{name: "11", mode: ChordMode11, want: []int{0, 4, 7, 10, 14, 17}},
+// 		{name: "minor-11", mode: ChordModeMin11, want: []int{0, 3, 7, 10, 14, 17}},
+// 		{name: "major-11", mode: ChordModeMaj11, want: []int{0, 4, 7, 11, 14, 17}},
+// 		{name: "7-sharp-11", mode: ChordMode7s11, want: []int{0, 4, 7, 10, 18}},
+// 		{name: "9-sharp-11", mode: ChordMode9s11, want: []int{0, 4, 7, 10, 14, 18}},
+// 		{name: "major-7-sharp-11", mode: ChordModeM7s11, want: []int{0, 4, 7, 11, 18}},
+// 		{name: "13", mode: ChordMode13, want: []int{0, 4, 7, 10, 14, 21}},
+// 		{name: "major-13", mode: ChordModeMaj13, want: []int{0, 4, 7, 11, 14, 21}},
+// 		{name: "minor-13", mode: ChordModeMin13, want: []int{0, 3, 7, 10, 14, 21}},
+// 		{name: "13sus4", mode: ChordMode13sus4, want: []int{0, 5, 7, 10, 14, 21}},
+// 		{name: "7-flat-13", mode: ChordMode7b13, want: []int{0, 4, 7, 10, 20}},
+// 	}
 
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			got := new(OlderChordBuilder).SetMode(c.mode).BuildTemplate()
-			if got == nil {
-				t.Fatalf("BuildTemplate(%q) = nil", c.mode)
-			}
-			if got.Mode != c.mode {
-				t.Errorf("Mode = %q, want %q", got.Mode, c.mode)
-			}
-			if len(got.all) != len(c.want) {
-				t.Fatalf("len(all) = %d, want %d", len(got.all), len(c.want))
-			}
-			if got.base != got.all[0] {
-				t.Errorf("base should be the chord root")
-			}
+// 	for _, c := range cases {
+// 		t.Run(c.name, func(t *testing.T) {
+// 			got := new(OlderChordBuilder).SetMode(c.mode).BuildTemplate()
+// 			if got == nil {
+// 				t.Fatalf("BuildTemplate(%q) = nil", c.mode)
+// 			}
+// 			if got.Mode != c.mode {
+// 				t.Errorf("Mode = %q, want %q", got.Mode, c.mode)
+// 			}
+// 			if len(got.all) != len(c.want) {
+// 				t.Fatalf("len(all) = %d, want %d", len(got.all), len(c.want))
+// 			}
+// 			if got.base != got.all[0] {
+// 				t.Errorf("base should be the chord root")
+// 			}
 
-			for i, interval := range c.want {
-				item := got.all[i]
-				wantNumber := ToneNumber(interval)
-				if item.Number != wantNumber {
-					t.Errorf("all[%d].Number = %d, want %d", i, int(item.Number), interval)
-				}
-				if item.Name != wantNumber.Name() {
-					t.Errorf("all[%d].Name = %q, want %q", i, item.Name, wantNumber.Name())
-				}
-				if item.Offset != int8(interval) {
-					t.Errorf("all[%d].Offset = %d, want %d", i, int(item.Offset), interval)
-				}
-				if item.Base != got.base {
-					t.Errorf("all[%d].Base should point to the chord root", i)
-				}
-			}
-		})
-	}
+// 			for i, interval := range c.want {
+// 				item := got.all[i]
+// 				wantNumber := ToneNumber(interval)
+// 				if item.Number != wantNumber {
+// 					t.Errorf("all[%d].Number = %d, want %d", i, int(item.Number), interval)
+// 				}
+// 				if item.Name != wantNumber.Name() {
+// 					t.Errorf("all[%d].Name = %q, want %q", i, item.Name, wantNumber.Name())
+// 				}
+// 				if item.Offset != int8(interval) {
+// 					t.Errorf("all[%d].Offset = %d, want %d", i, int(item.Offset), interval)
+// 				}
+// 				if item.Base != got.base {
+// 					t.Errorf("all[%d].Base should point to the chord root", i)
+// 				}
+// 			}
+// 		})
+// 	}
 
-	t.Run("default-major", func(t *testing.T) {
-		got := new(OlderChordBuilder).BuildTemplate()
-		if got.Mode != ChordModeMaj {
-			t.Errorf("Mode = %q, want %q", got.Mode, ChordModeMaj)
-		}
-		if len(got.all) != 3 {
-			t.Errorf("len(all) = %d, want 3", len(got.all))
-		}
-	})
+// 	t.Run("default-major", func(t *testing.T) {
+// 		got := new(OlderChordBuilder).BuildTemplate()
+// 		if got.Mode != ChordModeMaj {
+// 			t.Errorf("Mode = %q, want %q", got.Mode, ChordModeMaj)
+// 		}
+// 		if len(got.all) != 3 {
+// 			t.Errorf("len(all) = %d, want 3", len(got.all))
+// 		}
+// 	})
 
-	t.Run("nil-builder", func(t *testing.T) {
-		var builder *OlderChordBuilder
-		got := builder.BuildTemplate()
-		if got == nil || got.Mode != ChordModeMaj || len(got.all) != 3 {
-			t.Errorf("(*OlderChordBuilder)(nil).BuildTemplate() should build a major triad")
-		}
-	})
+// 	t.Run("nil-builder", func(t *testing.T) {
+// 		var builder *OlderChordBuilder
+// 		got := builder.BuildTemplate()
+// 		if got == nil || got.Mode != ChordModeMaj || len(got.all) != 3 {
+// 			t.Errorf("(*OlderChordBuilder)(nil).BuildTemplate() should build a major triad")
+// 		}
+// 	})
 
-	t.Run("unknown-mode", func(t *testing.T) {
-		mode := ChordMode("unknown")
-		got := new(OlderChordBuilder).SetMode(mode).BuildTemplate()
-		if got.Mode != mode {
-			t.Errorf("Mode = %q, want %q", got.Mode, mode)
-		}
-		if got.base != nil || len(got.all) != 0 {
-			t.Errorf("unknown mode should build an empty template")
-		}
-	})
+// 	t.Run("unknown-mode", func(t *testing.T) {
+// 		mode := ChordMode("unknown")
+// 		got := new(OlderChordBuilder).SetMode(mode).BuildTemplate()
+// 		if got.Mode != mode {
+// 			t.Errorf("Mode = %q, want %q", got.Mode, mode)
+// 		}
+// 		if got.base != nil || len(got.all) != 0 {
+// 			t.Errorf("unknown mode should build an empty template")
+// 		}
+// 	})
 
-	t.Run("fresh-template", func(t *testing.T) {
-		builder := new(OlderChordBuilder).SetMode(ChordModeMaj7)
-		first := builder.BuildTemplate()
-		second := builder.BuildTemplate()
-		if first == second {
-			t.Errorf("BuildTemplate should allocate a new template each time")
-		}
-		if len(first.all) == 0 || &first.all[0] == &second.all[0] {
-			t.Errorf("templates should not share tone storage")
-		}
-	})
-}
+// 	t.Run("fresh-template", func(t *testing.T) {
+// 		builder := new(OlderChordBuilder).SetMode(ChordModeMaj7)
+// 		first := builder.BuildTemplate()
+// 		second := builder.BuildTemplate()
+// 		if first == second {
+// 			t.Errorf("BuildTemplate should allocate a new template each time")
+// 		}
+// 		if len(first.all) == 0 || &first.all[0] == &second.all[0] {
+// 			t.Errorf("templates should not share tone storage")
+// 		}
+// 	})
+// }
 
-func TestOlderChordBuilderBuildInstance(t *testing.T) {
+// func TestOlderChordBuilderBuildInstance(t *testing.T) {
 
-	t.Run("default", func(t *testing.T) {
-		got := new(OlderChordBuilder).BuildInstance()
-		if got == nil {
-			t.Fatalf("BuildInstance() = nil")
-		}
-		if got.Template.Mode != ChordModeMaj {
-			t.Errorf("Template.Mode = %q, want %q", got.Template.Mode, ChordModeMaj)
-		}
-		if got.Root.Number != ToneNumberC || got.Root.Name != ToneNameC {
-			t.Errorf("Root = (%d, %q), want (0, \"C\")", int(got.Root.Number), got.Root.Name)
-		}
-		if got.Root.Base != &got.Root || got.Root.Offset != 0 {
-			t.Errorf("Root should be normalized as its own base")
-		}
-	})
+// 	t.Run("default", func(t *testing.T) {
+// 		got := new(OlderChordBuilder).BuildInstance()
+// 		if got == nil {
+// 			t.Fatalf("BuildInstance() = nil")
+// 		}
+// 		if got.Template.Mode != ChordModeMaj {
+// 			t.Errorf("Template.Mode = %q, want %q", got.Template.Mode, ChordModeMaj)
+// 		}
+// 		if got.Root.Number != ToneNumberC || got.Root.Name != ToneNameC {
+// 			t.Errorf("Root = (%d, %q), want (0, \"C\")", int(got.Root.Number), got.Root.Name)
+// 		}
+// 		if got.Root.Base != &got.Root || got.Root.Offset != 0 {
+// 			t.Errorf("Root should be normalized as its own base")
+// 		}
+// 	})
 
-	t.Run("configured", func(t *testing.T) {
-		builder := new(OlderChordBuilder)
-		if got := builder.SetMode(ChordModeMin7); got != builder {
-			t.Errorf("SetMode() should return the builder")
-		}
-		if got := builder.SetRoot(ToneNumberD); got != builder {
-			t.Errorf("SetRoot() should return the builder")
-		}
+// 	t.Run("configured", func(t *testing.T) {
+// 		builder := new(OlderChordBuilder)
+// 		if got := builder.SetMode(ChordModeMin7); got != builder {
+// 			t.Errorf("SetMode() should return the builder")
+// 		}
+// 		if got := builder.SetRoot(ToneNumberD); got != builder {
+// 			t.Errorf("SetRoot() should return the builder")
+// 		}
 
-		got := builder.BuildInstance()
-		if got.Template.Mode != ChordModeMin7 {
-			t.Errorf("Template.Mode = %q, want %q", got.Template.Mode, ChordModeMin7)
-		}
-		if got.Root.Number != ToneNumberD || got.Root.Name != ToneNameD {
-			t.Errorf("Root = (%d, %q), want (2, \"D\")", int(got.Root.Number), got.Root.Name)
-		}
-		if got.Root.Base != &got.Root || got.Root.Offset != 0 {
-			t.Errorf("Root should be normalized as its own base")
-		}
+// 		got := builder.BuildInstance()
+// 		if got.Template.Mode != ChordModeMin7 {
+// 			t.Errorf("Template.Mode = %q, want %q", got.Template.Mode, ChordModeMin7)
+// 		}
+// 		if got.Root.Number != ToneNumberD || got.Root.Name != ToneNameD {
+// 			t.Errorf("Root = (%d, %q), want (2, \"D\")", int(got.Root.Number), got.Root.Name)
+// 		}
+// 		if got.Root.Base != &got.Root || got.Root.Offset != 0 {
+// 			t.Errorf("Root should be normalized as its own base")
+// 		}
 
-		want := []ToneNumber{ToneNumberC, ToneNumberDS, ToneNumberG, ToneNumberAS}
-		if len(got.Template.all) != len(want) {
-			t.Fatalf("len(Template.all) = %d, want %d", len(got.Template.all), len(want))
-		}
-		for i, number := range want {
-			if got.Template.all[i].Number != number {
-				t.Errorf("Template.all[%d].Number = %d, want %d", i, int(got.Template.all[i].Number), int(number))
-			}
-		}
-	})
+// 		want := []ToneNumber{ToneNumberC, ToneNumberDS, ToneNumberG, ToneNumberAS}
+// 		if len(got.Template.all) != len(want) {
+// 			t.Fatalf("len(Template.all) = %d, want %d", len(got.Template.all), len(want))
+// 		}
+// 		for i, number := range want {
+// 			if got.Template.all[i].Number != number {
+// 				t.Errorf("Template.all[%d].Number = %d, want %d", i, int(got.Template.all[i].Number), int(number))
+// 			}
+// 		}
+// 	})
 
-	t.Run("nil-builder", func(t *testing.T) {
-		var builder *OlderChordBuilder
-		got := builder.BuildInstance()
-		if got == nil || got.Template.Mode != ChordModeMaj {
-			t.Errorf("(*OlderChordBuilder)(nil).BuildInstance() should build a major triad")
-		}
-	})
+// 	t.Run("nil-builder", func(t *testing.T) {
+// 		var builder *OlderChordBuilder
+// 		got := builder.BuildInstance()
+// 		if got == nil || got.Template.Mode != ChordModeMaj {
+// 			t.Errorf("(*OlderChordBuilder)(nil).BuildInstance() should build a major triad")
+// 		}
+// 	})
 
-	t.Run("fresh-instance", func(t *testing.T) {
-		builder := new(OlderChordBuilder).SetMode(ChordModeMaj)
-		first := builder.BuildInstance()
-		second := builder.BuildInstance()
-		if first == second || first == nil || second == nil {
-			t.Errorf("BuildInstance should allocate a new instance each time")
-		}
-	})
-}
+// 	t.Run("fresh-instance", func(t *testing.T) {
+// 		builder := new(OlderChordBuilder).SetMode(ChordModeMaj)
+// 		first := builder.BuildInstance()
+// 		second := builder.BuildInstance()
+// 		if first == second || first == nil || second == nil {
+// 			t.Errorf("BuildInstance should allocate a new instance each time")
+// 		}
+// 	})
+// }
 
-////////////////////////////////////////////////////////////////////////////////
-// OlderScaleBuilder
+// ////////////////////////////////////////////////////////////////////////////////
+// // OlderScaleBuilder
 
-func TestScaleModeValues(t *testing.T) {
+// func TestScaleModeValues(t *testing.T) {
 
-	cases := []struct {
-		name string
-		mode ScaleMode
-		want string
-	}{
-		{name: "mock", mode: ScaleModeMock, want: "mock"},
-		{name: "major", mode: ScaleModeMajor, want: "major"},
-		{name: "natural-major", mode: ScaleModeNaturalMajor, want: "natural_major"},
-		{name: "minor", mode: ScaleModeMinor, want: "minor"},
-		{name: "natural-minor", mode: ScaleModeNaturalMinor, want: "natural_minor"},
-		{name: "harmonic-minor", mode: ScaleModeHarmonicMinor, want: "harmonic_minor"},
-		{name: "melodic-minor", mode: ScaleModeMelodicMinor, want: "melodic_minor"},
-		{name: "ionian", mode: ScaleModeIonian, want: "ionian"},
-		{name: "dorian", mode: ScaleModeDorian, want: "dorian"},
-		{name: "phrygian", mode: ScaleModePhrygian, want: "phrygian"},
-		{name: "lydian", mode: ScaleModeLydian, want: "lydian"},
-		{name: "mixolydian", mode: ScaleModeMixolydian, want: "mixolydian"},
-		{name: "aeolian", mode: ScaleModeAeolian, want: "aeolian"},
-		{name: "locrian", mode: ScaleModeLocrian, want: "locrian"},
-		{name: "pentatonic", mode: ScaleModePentatonic, want: "Pentatonic"},
-		{name: "major-pentatonic", mode: ScaleModeMajorPentatonic, want: "MajorPentatonic"},
-		{name: "minor-pentatonic", mode: ScaleModeMinorPentatonic, want: "MinorPentatonic"},
-		{name: "blues", mode: ScaleModeBlues, want: "blues"},
-		{name: "major-blues", mode: ScaleModeMajorBlues, want: "major_blues"},
-		{name: "whole-tone", mode: ScaleModeWholeTone, want: "whole_tone"},
-		{name: "chromatic", mode: ScaleModeChromatic, want: "chromatic"},
-	}
+// 	cases := []struct {
+// 		name string
+// 		mode ScaleMode
+// 		want string
+// 	}{
+// 		{name: "mock", mode: ScaleModeMock, want: "mock"},
+// 		{name: "major", mode: ScaleModeMajor, want: "major"},
+// 		{name: "natural-major", mode: ScaleModeNaturalMajor, want: "natural_major"},
+// 		{name: "minor", mode: ScaleModeMinor, want: "minor"},
+// 		{name: "natural-minor", mode: ScaleModeNaturalMinor, want: "natural_minor"},
+// 		{name: "harmonic-minor", mode: ScaleModeHarmonicMinor, want: "harmonic_minor"},
+// 		{name: "melodic-minor", mode: ScaleModeMelodicMinor, want: "melodic_minor"},
+// 		{name: "ionian", mode: ScaleModeIonian, want: "ionian"},
+// 		{name: "dorian", mode: ScaleModeDorian, want: "dorian"},
+// 		{name: "phrygian", mode: ScaleModePhrygian, want: "phrygian"},
+// 		{name: "lydian", mode: ScaleModeLydian, want: "lydian"},
+// 		{name: "mixolydian", mode: ScaleModeMixolydian, want: "mixolydian"},
+// 		{name: "aeolian", mode: ScaleModeAeolian, want: "aeolian"},
+// 		{name: "locrian", mode: ScaleModeLocrian, want: "locrian"},
+// 		{name: "pentatonic", mode: ScaleModePentatonic, want: "Pentatonic"},
+// 		{name: "major-pentatonic", mode: ScaleModeMajorPentatonic, want: "MajorPentatonic"},
+// 		{name: "minor-pentatonic", mode: ScaleModeMinorPentatonic, want: "MinorPentatonic"},
+// 		{name: "blues", mode: ScaleModeBlues, want: "blues"},
+// 		{name: "major-blues", mode: ScaleModeMajorBlues, want: "major_blues"},
+// 		{name: "whole-tone", mode: ScaleModeWholeTone, want: "whole_tone"},
+// 		{name: "chromatic", mode: ScaleModeChromatic, want: "chromatic"},
+// 	}
 
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			if got := string(c.mode); got != c.want {
-				t.Errorf("ScaleMode = %q, want %q", got, c.want)
-			}
-		})
-	}
-}
+// 	for _, c := range cases {
+// 		t.Run(c.name, func(t *testing.T) {
+// 			if got := string(c.mode); got != c.want {
+// 				t.Errorf("ScaleMode = %q, want %q", got, c.want)
+// 			}
+// 		})
+// 	}
+// }
 
-func TestOlderScaleBuilderBuildTemplate(t *testing.T) {
+// func TestOlderScaleBuilderBuildTemplate(t *testing.T) {
 
-	cases := []struct {
-		name string
-		mode ScaleMode
-		want []int
-	}{
-		{name: "major", mode: ScaleModeMajor, want: []int{0, 2, 4, 5, 7, 9, 11}},
-		{name: "natural-major", mode: ScaleModeNaturalMajor, want: []int{0, 2, 4, 5, 7, 9, 11}},
-		{name: "minor", mode: ScaleModeMinor, want: []int{0, 2, 3, 5, 7, 8, 10}},
-		{name: "natural-minor", mode: ScaleModeNaturalMinor, want: []int{0, 2, 3, 5, 7, 8, 10}},
-		{name: "harmonic-minor", mode: ScaleModeHarmonicMinor, want: []int{0, 2, 3, 5, 7, 8, 11}},
-		{name: "melodic-minor", mode: ScaleModeMelodicMinor, want: []int{0, 2, 3, 5, 7, 9, 11}},
-		{name: "ionian", mode: ScaleModeIonian, want: []int{0, 2, 4, 5, 7, 9, 11}},
-		{name: "dorian", mode: ScaleModeDorian, want: []int{0, 2, 3, 5, 7, 9, 10}},
-		{name: "phrygian", mode: ScaleModePhrygian, want: []int{0, 1, 3, 5, 7, 8, 10}},
-		{name: "lydian", mode: ScaleModeLydian, want: []int{0, 2, 4, 6, 7, 9, 11}},
-		{name: "mixolydian", mode: ScaleModeMixolydian, want: []int{0, 2, 4, 5, 7, 9, 10}},
-		{name: "aeolian", mode: ScaleModeAeolian, want: []int{0, 2, 3, 5, 7, 8, 10}},
-		{name: "locrian", mode: ScaleModeLocrian, want: []int{0, 1, 3, 5, 6, 8, 10}},
-		{name: "pentatonic", mode: ScaleModePentatonic, want: []int{0, 2, 4, 7, 9}},
-		{name: "major-pentatonic", mode: ScaleModeMajorPentatonic, want: []int{0, 2, 4, 7, 9}},
-		{name: "minor-pentatonic", mode: ScaleModeMinorPentatonic, want: []int{0, 3, 5, 7, 10}},
-		{name: "blues", mode: ScaleModeBlues, want: []int{0, 3, 5, 6, 7, 10}},
-		{name: "major-blues", mode: ScaleModeMajorBlues, want: []int{0, 2, 3, 4, 7, 9}},
-		{name: "whole-tone", mode: ScaleModeWholeTone, want: []int{0, 2, 4, 6, 8, 10}},
-		{name: "chromatic", mode: ScaleModeChromatic, want: []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}},
-	}
+// 	cases := []struct {
+// 		name string
+// 		mode ScaleMode
+// 		want []int
+// 	}{
+// 		{name: "major", mode: ScaleModeMajor, want: []int{0, 2, 4, 5, 7, 9, 11}},
+// 		{name: "natural-major", mode: ScaleModeNaturalMajor, want: []int{0, 2, 4, 5, 7, 9, 11}},
+// 		{name: "minor", mode: ScaleModeMinor, want: []int{0, 2, 3, 5, 7, 8, 10}},
+// 		{name: "natural-minor", mode: ScaleModeNaturalMinor, want: []int{0, 2, 3, 5, 7, 8, 10}},
+// 		{name: "harmonic-minor", mode: ScaleModeHarmonicMinor, want: []int{0, 2, 3, 5, 7, 8, 11}},
+// 		{name: "melodic-minor", mode: ScaleModeMelodicMinor, want: []int{0, 2, 3, 5, 7, 9, 11}},
+// 		{name: "ionian", mode: ScaleModeIonian, want: []int{0, 2, 4, 5, 7, 9, 11}},
+// 		{name: "dorian", mode: ScaleModeDorian, want: []int{0, 2, 3, 5, 7, 9, 10}},
+// 		{name: "phrygian", mode: ScaleModePhrygian, want: []int{0, 1, 3, 5, 7, 8, 10}},
+// 		{name: "lydian", mode: ScaleModeLydian, want: []int{0, 2, 4, 6, 7, 9, 11}},
+// 		{name: "mixolydian", mode: ScaleModeMixolydian, want: []int{0, 2, 4, 5, 7, 9, 10}},
+// 		{name: "aeolian", mode: ScaleModeAeolian, want: []int{0, 2, 3, 5, 7, 8, 10}},
+// 		{name: "locrian", mode: ScaleModeLocrian, want: []int{0, 1, 3, 5, 6, 8, 10}},
+// 		{name: "pentatonic", mode: ScaleModePentatonic, want: []int{0, 2, 4, 7, 9}},
+// 		{name: "major-pentatonic", mode: ScaleModeMajorPentatonic, want: []int{0, 2, 4, 7, 9}},
+// 		{name: "minor-pentatonic", mode: ScaleModeMinorPentatonic, want: []int{0, 3, 5, 7, 10}},
+// 		{name: "blues", mode: ScaleModeBlues, want: []int{0, 3, 5, 6, 7, 10}},
+// 		{name: "major-blues", mode: ScaleModeMajorBlues, want: []int{0, 2, 3, 4, 7, 9}},
+// 		{name: "whole-tone", mode: ScaleModeWholeTone, want: []int{0, 2, 4, 6, 8, 10}},
+// 		{name: "chromatic", mode: ScaleModeChromatic, want: []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}},
+// 	}
 
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			got := new(OlderScaleBuilder).SetMode(c.mode).BuildTemplate()
-			if got == nil {
-				t.Fatalf("BuildTemplate(%q) = nil", c.mode)
-			}
-			if got.Mode != c.mode {
-				t.Errorf("Mode = %q, want %q", got.Mode, c.mode)
-			}
-			if len(got.all) != len(c.want) {
-				t.Fatalf("len(all) = %d, want %d", len(got.all), len(c.want))
-			}
-			if got.base != got.all[0] {
-				t.Errorf("base should be the first tone")
-			}
+// 	for _, c := range cases {
+// 		t.Run(c.name, func(t *testing.T) {
+// 			got := new(OlderScaleBuilder).SetMode(c.mode).BuildTemplate()
+// 			if got == nil {
+// 				t.Fatalf("BuildTemplate(%q) = nil", c.mode)
+// 			}
+// 			if got.Mode != c.mode {
+// 				t.Errorf("Mode = %q, want %q", got.Mode, c.mode)
+// 			}
+// 			if len(got.all) != len(c.want) {
+// 				t.Fatalf("len(all) = %d, want %d", len(got.all), len(c.want))
+// 			}
+// 			if got.base != got.all[0] {
+// 				t.Errorf("base should be the first tone")
+// 			}
 
-			for i, interval := range c.want {
-				item := got.all[i]
-				wantNumber := ToneNumber(interval)
-				if item.Number != wantNumber {
-					t.Errorf("all[%d].Number = %d, want %d", i, int(item.Number), interval)
-				}
-				if item.Name != wantNumber.Name() {
-					t.Errorf("all[%d].Name = %q, want %q", i, item.Name, wantNumber.Name())
-				}
-				if item.Offset != int8(interval) {
-					t.Errorf("all[%d].Offset = %d, want %d", i, int(item.Offset), interval)
-				}
-				if item.Base != got.base {
-					t.Errorf("all[%d].Base should point to the scale root", i)
-				}
-			}
-		})
-	}
+// 			for i, interval := range c.want {
+// 				item := got.all[i]
+// 				wantNumber := ToneNumber(interval)
+// 				if item.Number != wantNumber {
+// 					t.Errorf("all[%d].Number = %d, want %d", i, int(item.Number), interval)
+// 				}
+// 				if item.Name != wantNumber.Name() {
+// 					t.Errorf("all[%d].Name = %q, want %q", i, item.Name, wantNumber.Name())
+// 				}
+// 				if item.Offset != int8(interval) {
+// 					t.Errorf("all[%d].Offset = %d, want %d", i, int(item.Offset), interval)
+// 				}
+// 				if item.Base != got.base {
+// 					t.Errorf("all[%d].Base should point to the scale root", i)
+// 				}
+// 			}
+// 		})
+// 	}
 
-	t.Run("empty-mode", func(t *testing.T) {
-		mode := ScaleModeMock
-		got := new(OlderScaleBuilder).SetMode(mode).BuildTemplate()
-		if got.Mode != mode {
-			t.Errorf("Mode = %q, want %q", got.Mode, mode)
-		}
-		if got.base != nil || len(got.all) != 0 {
-			t.Errorf("mock mode should build an empty template")
-		}
-	})
+// 	t.Run("empty-mode", func(t *testing.T) {
+// 		mode := ScaleModeMock
+// 		got := new(OlderScaleBuilder).SetMode(mode).BuildTemplate()
+// 		if got.Mode != mode {
+// 			t.Errorf("Mode = %q, want %q", got.Mode, mode)
+// 		}
+// 		if got.base != nil || len(got.all) != 0 {
+// 			t.Errorf("mock mode should build an empty template")
+// 		}
+// 	})
 
-	t.Run("unknown-mode", func(t *testing.T) {
-		mode := ScaleMode("unknown")
-		got := new(OlderScaleBuilder).SetMode(mode).BuildTemplate()
-		if got.Mode != mode {
-			t.Errorf("Mode = %q, want %q", got.Mode, mode)
-		}
-		if got.base != nil || len(got.all) != 0 {
-			t.Errorf("unknown mode should build an empty template")
-		}
-	})
+// 	t.Run("unknown-mode", func(t *testing.T) {
+// 		mode := ScaleMode("unknown")
+// 		got := new(OlderScaleBuilder).SetMode(mode).BuildTemplate()
+// 		if got.Mode != mode {
+// 			t.Errorf("Mode = %q, want %q", got.Mode, mode)
+// 		}
+// 		if got.base != nil || len(got.all) != 0 {
+// 			t.Errorf("unknown mode should build an empty template")
+// 		}
+// 	})
 
-	t.Run("nil-builder", func(t *testing.T) {
-		var builder *OlderScaleBuilder
-		got := builder.BuildTemplate()
-		if got == nil || len(got.all) != 7 {
-			t.Errorf("(*OlderScaleBuilder)(nil).BuildTemplate(major) should build a major scale")
-		}
-	})
+// 	t.Run("nil-builder", func(t *testing.T) {
+// 		var builder *OlderScaleBuilder
+// 		got := builder.BuildTemplate()
+// 		if got == nil || len(got.all) != 7 {
+// 			t.Errorf("(*OlderScaleBuilder)(nil).BuildTemplate(major) should build a major scale")
+// 		}
+// 	})
 
-	t.Run("fresh-template", func(t *testing.T) {
-		builder := new(OlderScaleBuilder).SetMode(ScaleModeMajor)
-		first := builder.BuildTemplate()
-		second := builder.BuildTemplate()
-		if first == second {
-			t.Errorf("BuildTemplate should allocate a new template each time")
-		}
-		if len(first.all) == 0 || &first.all[0] == &second.all[0] {
-			t.Errorf("templates should not share tone storage")
-		}
-	})
-}
+// 	t.Run("fresh-template", func(t *testing.T) {
+// 		builder := new(OlderScaleBuilder).SetMode(ScaleModeMajor)
+// 		first := builder.BuildTemplate()
+// 		second := builder.BuildTemplate()
+// 		if first == second {
+// 			t.Errorf("BuildTemplate should allocate a new template each time")
+// 		}
+// 		if len(first.all) == 0 || &first.all[0] == &second.all[0] {
+// 			t.Errorf("templates should not share tone storage")
+// 		}
+// 	})
+// }
 
-func TestOlderScaleBuilderBuildInstance(t *testing.T) {
+// func TestOlderScaleBuilderBuildInstance(t *testing.T) {
 
-	builder := new(OlderScaleBuilder)
-	if got := builder.SetMode(ScaleModeMajor); got != builder {
-		t.Errorf("SetMode() should return the builder")
-	}
-	if got := builder.SetPrimary(ToneNumberD); got != builder {
-		t.Errorf("SetPrimary() should return the builder")
-	}
+// 	builder := new(OlderScaleBuilder)
+// 	if got := builder.SetMode(ScaleModeMajor); got != builder {
+// 		t.Errorf("SetMode() should return the builder")
+// 	}
+// 	if got := builder.SetPrimary(ToneNumberD); got != builder {
+// 		t.Errorf("SetPrimary() should return the builder")
+// 	}
 
-	got := builder.BuildInstance()
+// 	got := builder.BuildInstance()
 
-	if got == nil {
-		t.Fatalf("BuildInstance(major, D) = nil")
-	}
-	if got.Primary.Number != ToneNumberD || got.Primary.Name != ToneNameD {
-		t.Errorf("Primary = (%d, %q), want (2, \"D\")", int(got.Primary.Number), got.Primary.Name)
-	}
-	if got.Primary.Base != &got.Primary || got.Primary.Offset != 0 {
-		t.Errorf("Primary should be normalized as its own base")
-	}
-	if got.Template.Mode != ScaleModeMajor {
-		t.Errorf("Template.Mode = %q, want %q", got.Template.Mode, ScaleModeMajor)
-	}
-	if len(got.Template.all) != 7 {
-		t.Fatalf("len(Template.all) = %d, want 7", len(got.Template.all))
-	}
+// 	if got == nil {
+// 		t.Fatalf("BuildInstance(major, D) = nil")
+// 	}
+// 	if got.Primary.Number != ToneNumberD || got.Primary.Name != ToneNameD {
+// 		t.Errorf("Primary = (%d, %q), want (2, \"D\")", int(got.Primary.Number), got.Primary.Name)
+// 	}
+// 	if got.Primary.Base != &got.Primary || got.Primary.Offset != 0 {
+// 		t.Errorf("Primary should be normalized as its own base")
+// 	}
+// 	if got.Template.Mode != ScaleModeMajor {
+// 		t.Errorf("Template.Mode = %q, want %q", got.Template.Mode, ScaleModeMajor)
+// 	}
+// 	if len(got.Template.all) != 7 {
+// 		t.Fatalf("len(Template.all) = %d, want 7", len(got.Template.all))
+// 	}
 
-	// 模板保持在 C 主音上, 由 Primary 指定实例的主音.
-	want := []ToneNumber{ToneNumberC, ToneNumberD, ToneNumberE, ToneNumberF, ToneNumberG, ToneNumberA, ToneNumberB}
-	for i, number := range want {
-		if got.Template.all[i].Number != number {
-			t.Errorf("Template.all[%d].Number = %d, want %d", i, int(got.Template.all[i].Number), int(number))
-		}
-	}
+// 	// 模板保持在 C 主音上, 由 Primary 指定实例的主音.
+// 	want := []ToneNumber{ToneNumberC, ToneNumberD, ToneNumberE, ToneNumberF, ToneNumberG, ToneNumberA, ToneNumberB}
+// 	for i, number := range want {
+// 		if got.Template.all[i].Number != number {
+// 			t.Errorf("Template.all[%d].Number = %d, want %d", i, int(got.Template.all[i].Number), int(number))
+// 		}
+// 	}
 
-	t.Run("nil-builder", func(t *testing.T) {
-		var builder *OlderScaleBuilder
-		instance := builder.BuildInstance()
-		if instance == nil || instance.Template.Mode != ScaleModeMajor {
-			t.Errorf("(*OlderScaleBuilder)(nil).BuildInstance() should build a valid instance")
-		}
-	})
+// 	t.Run("nil-builder", func(t *testing.T) {
+// 		var builder *OlderScaleBuilder
+// 		instance := builder.BuildInstance()
+// 		if instance == nil || instance.Template.Mode != ScaleModeMajor {
+// 			t.Errorf("(*OlderScaleBuilder)(nil).BuildInstance() should build a valid instance")
+// 		}
+// 	})
 
-	t.Run("fresh-instance", func(t *testing.T) {
-		builder := new(OlderScaleBuilder).SetMode(ScaleModeMajor).SetPrimary(ToneNumberD)
-		first := builder.BuildInstance()
-		second := builder.BuildInstance()
-		if first == second || first == nil || second == nil {
-			t.Errorf("BuildInstance should allocate a new instance each time")
-		}
-	})
-}
+// 	t.Run("fresh-instance", func(t *testing.T) {
+// 		builder := new(OlderScaleBuilder).SetMode(ScaleModeMajor).SetPrimary(ToneNumberD)
+// 		first := builder.BuildInstance()
+// 		second := builder.BuildInstance()
+// 		if first == second || first == nil || second == nil {
+// 			t.Errorf("BuildInstance should allocate a new instance each time")
+// 		}
+// 	})
+// }
 
 ////////////////////////////////////////////////////////////////////////////////
 // EOF
